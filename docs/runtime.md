@@ -7,17 +7,17 @@ Start Relay **before** the implementation. An operator or trusted automation lau
 From a trusted Relay checkout, point at a project with Node tests. The writer and reviewer can use different providers or separate invocations of the same provider.
 
 ```sh
-node scripts/relay.mjs run --project ../my-project \
+relay run --project ../my-project \
   --writer codex --task "Keep completed jobs final on late events. Add regression tests." \
   --reviewer claude --verify '["node","--test"]'
 ```
 
-In an installed project, the entry point is `node .relay/core/scripts/relay.mjs run`. Run `--help` for options. Select a trusted copy outside the project when reviewing changes to Relay itself.
+In an installed project, the entry point is `relay run`. Run `--help` for options. Select a trusted copy outside the project when reviewing changes to Relay itself.
 
-Use `--file` repeatedly to copy a precise input and output set. Include the tests and dependencies they need, plus the names of permitted new files. This also supports projects without a Git repository. The runtime requires Git for local comparisons and Node.js 20+.
+Use `--file` repeatedly to copy a precise input and output set. Include the tests and dependencies they need, plus the names of permitted new files. This also supports projects without a Git repository. The runtime requires Git for local comparisons. Only these example adapter commands use Node.js.
 
 ```sh
-node scripts/relay.mjs run --project ../my-project \
+relay run --project ../my-project \
   --file worker.mjs --file worker.test.mjs \
   --writer '["node","/absolute/path/to/writer.mjs"]' \
   --task "Handle duplicate deliveries" \
@@ -44,7 +44,7 @@ The [review scheduler](performance.md) runs independent processes for anti-slop,
 5. Every cleanup invalidates both results. The runtime repeats the checks and inspection with a fresh request ID. The default limit is two cleanup rounds. Set `--rounds` from 1 to 5 or `--timeout` from 1 to 3600000 milliseconds per child process. The default timeout is 120000 ms.
 6. Before release, Relay replays the patch on another pristine copy and compares the result to the approved snapshot. It rechecks the original project and candidate for drift. `--apply` also checks patch applicability, applies it to the working tree and verifies the result. It does not stage files.
 
-Unsupported or ambiguous operations fail closed. These include symlinks, hard-linked files, invalid UTF-8 or binary content requiring inspection, mixed edits larger than 65,536 UTF-16 units and unmatched additions plus deletions that may represent a move. Split large changes or use narrower tasks. Fragment-only context can limit semantic judgment. A reviewer should decline speculative fixes.
+Unsupported or ambiguous operations fail closed. These include symlinks, hard-linked files, invalid UTF-8 or binary content requiring inspection, mixed edits larger than 65,536 UTF-8 bytes and unmatched additions plus deletions that may represent a move. Split large changes or use narrower tasks. Fragment-only context can limit semantic judgment. A reviewer should decline speculative fixes.
 
 ## Results and trust
 

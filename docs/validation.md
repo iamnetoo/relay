@@ -5,11 +5,11 @@ The [portable planner](../validation/README.md) is part of the writing procedure
 ## Preview
 
 ```sh
-node scripts/relay.mjs validation --project ../my-project \
+relay validation --project ../my-project \
   --task "Transfer money between accounts" --file src/ledger.ts
 ```
 
-In an installed project use `node .relay/core/scripts/relay.mjs validation` with the same arguments. Repeat `--file` for more targets. The preview uses task text, paths, repository metadata and operator settings. It runs no adapter, reads no working diff for attribution and makes no model call. A path in the preview grants no ownership. The output contains a proposed workflow, strategy, risks, candidate invariants, principles, phases and estimated adapter cost.
+In an installed project use `relay validation` with the same arguments. Repeat `--file` for more targets. The preview uses task text, paths, repository metadata and operator settings. It runs no adapter, reads no working diff for attribution and makes no model call. A path in the preview grants no ownership. The output contains a proposed workflow, strategy, risks, candidate invariants, principles, phases and estimated adapter cost.
 
 For instance, the transfer suggests conservation, non-negative balances, atomicity and idempotency. Confirm fees, overdraft rules and retry semantics against the actual contract before using these as oracles. A local layout change normally gets minimal checks. CRUD starts at standard, a parser or equivalent rewrite at advanced, and a distributed state machine at critical. The [strategy table](../validation/README.md) describes the selection. The rules are heuristics using English and Portuguese signals, complexity, file count, languages and tooling hints. A missed signal can omit an optional check. Make non-negotiable checks required.
 
@@ -29,7 +29,7 @@ Set `RELAY_VALIDATORS` in the operator's launch environment. Values are JSON arg
 ```json
 {
   "property-based-testing": {
-    "argv": ["node", "/trusted/transfer-properties.mjs", "transfer.mjs"],
+    "argv": ["relay", "eval", "transfer-properties", "--file", "transfer.mjs"],
     "workspace": true,
     "languages": ["JavaScript"],
     "costMs": 1500
@@ -37,7 +37,7 @@ Set `RELAY_VALIDATORS` in the operator's launch environment. Values are JSON arg
 }
 ```
 
-The [executable example](../evals/fixtures/transfer-properties.mjs) targets the synthetic module in the evals. It checks 528 positive transfers against their expected balances. It assumes a specific export and contract. Use a harness maintained outside the candidate for your own project.
+The [executable example](../src/evals/offline.rs) targets the synthetic module in the evals. It checks 528 positive transfers against their expected balances. It assumes a specific export and contract. Use a harness maintained outside the candidate for your own project.
 
 - Accepted keys are `design-by-contract`, `static-analysis`, `property-based-testing`, `differential-testing`, `metamorphic-testing`, `fuzz-testing`, `symbolic-execution`, `abstract-interpretation`, `model-checking`, `smt-solving` and `formal-verification`. Built-in inspection, syntax checks and JavaScript mutation probes keep their existing controls. No command is inferred from a repository script.
 - Use `required: true` to force the technique on **every** code candidate, including a minimal change. A required entry without `argv` explicitly blocks for missing tooling. Otherwise a configured command runs when selected. Formal verification requires an explicit task request or a required entry.

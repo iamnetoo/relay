@@ -5,9 +5,9 @@
 From an installed project root, use the optional local helper to inspect the plan.
 
 ```sh
-node .relay/core/scripts/relay.mjs review --base main --head HEAD --mode deep
-node .relay/core/scripts/relay.mjs review --base HEAD --focus security,testing
-node .relay/core/scripts/relay.mjs context --head HEAD
+relay review --base main --head HEAD --mode deep
+relay review --base HEAD --focus security,testing
+relay context --head HEAD
 ```
 
 A pinned head compares the merge base with the named commit. Omitting the head compares the merge base with the final working tree, including staged and unstaged changes and non-ignored untracked files. Renames are represented by deletion and addition. Use `--base HEAD` for local edits only. For a PR, supply its actual base and head. Review a patch directly when its commits are unavailable.
@@ -32,7 +32,7 @@ The core dimensions are correctness, architecture, security, performance, mainta
 
 ## Worked review
 
-The [sample contract](../evals/fixtures/contract.md) says completed jobs are final. Compare the [baseline](../evals/fixtures/scheduler.mjs) with the [proposal](../evals/fixtures/proposal.mjs). A delivery-order pass investigates late events. The challenger asks whether the sequence guard already excludes them.
+The [sample contract](../evals/fixtures/contract.md) says completed jobs are final. Compare the baseline and proposal in the [scheduler fixture](../evals/fixtures/scheduler.json). A delivery-order pass investigates late events. The challenger asks whether the sequence guard already excludes them.
 
 > **Request changes · A newer event can reopen a completed job**
 >

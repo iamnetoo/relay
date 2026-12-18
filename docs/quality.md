@@ -17,7 +17,7 @@ The [review scheduler](performance.md) coordinates parallel calls, incremental r
 
 ## Project checks
 
-The built-in checks parse changed JSON files, except TypeScript and JavaScript config files that commonly use JSON with comments. They check JavaScript syntax with Node using module mode for `.js` and `.mjs` and CommonJS for `.cjs`. The check reads the whole affected file locally, so a pre-existing syntax error can prevent approval. Other languages need a project verifier for executable checks.
+The built-in checks parse changed JSON files, except TypeScript and JavaScript config files that commonly use JSON with comments. They check JavaScript syntax with the embedded Boa parser using module mode for `.js` and `.mjs` and script mode for `.cjs`. The check reads the whole affected file locally, so a pre-existing syntax error can prevent approval. Other languages need a project verifier for executable checks.
 
 To make a trusted regression suite mandatory, set these variables **before starting the client** in a trusted Node project with self-contained tests.
 

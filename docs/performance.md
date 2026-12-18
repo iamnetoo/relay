@@ -53,7 +53,7 @@ Use the [performance evaluation](../evals/quality/README.md) to compare complete
 
 ## First delivery
 
-[Fault selection](../scripts/runtime/design.mjs) matches fixed families against bounded intent. The writer maps each relevant invariant to an independent observation and challenges actual assertions before the initial Stop. Prefer cases that isolate decisions. Keep cases that look similar if they expose different faults. This is an instruction within the same generation. The hook can verify review receipts but cannot prove that the writer reasoned through every branch.
+[Fault selection](../src/data/families.json) matches fixed families against bounded intent. The writer maps each relevant invariant to an independent observation and challenges actual assertions before the initial Stop. Prefer cases that isolate decisions. Keep cases that look similar if they expose different faults. This is an instruction within the same generation. The hook can verify review receipts but cannot prove that the writer reasoned through every branch.
 
 The test design text and additional family hints share estimated budgets of 150, 300, 500 and 800 tokens for local, module, complex and critical tasks. The estimator reserves three characters per token for fixed English prose. This is separate from repository examples, mandatory trust rules, principles and reviewer evidence. Actual token use depends on the client. No tokenizer service is called.
 

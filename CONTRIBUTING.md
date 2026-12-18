@@ -1,23 +1,22 @@
 # Contributing to Relay
 
-Use Node.js 20 or later and Git. No dependency installation is required.
+Use Rust 1.90 or later, Cargo, Git and a POSIX shell. The lockfile pins builds. The tests run in disposable projects and need no provider account.
 
 ```sh
-npm run check
-npm run build
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo run --locked -- validate
+cargo run --locked -- eval offline
+cargo run --locked -- build
 ```
 
-- `npm run validate` checks routing, local references, metadata and generated adapters.
-- `npm test` creates throwaway Git projects and exercises installations, branch comparisons, context, safety and CLI errors.
-- `npm run eval` exercises planner decisions, fixture behavior and the anti-slop runtime using a deterministic test double. Follow [the model evaluation guide](evals/README.md) to measure a real reviewer.
-- `npm run eval:hooks` replays Codex and Claude Code events against the installed commands in disposable repositories. It is included in `npm run eval`.
-- `npm run eval:quality` tests the [implementation checks](docs/quality.md) and [JavaScript benchmark](evals/quality/README.md) offline. It runs in `npm run check`. Use `npm run eval:quality:live -- --host all --task resolver --dry-run` to prepare the three comparison variants without a model call.
-- `npm run eval:performance` checks a live panel against matched references. See [performance checks](evals/quality/README.md) for the required reports and thresholds. The offline scheduling and regression controls run in `npm run check`.
-- [Live evaluations](evals/live/README.md) are opt-in. `npm run eval:live -- --host all --scenario clean --dry-run` checks setup without making model calls. Keep billable sessions out of `npm run check`.
-- `npm run build` writes standalone project overlays under `dist/{codex,claude,cursor,generic,all}`. Include hidden files when inspecting or copying a bundle.
+The [offline suites](evals/README.md) exercise the native hooks and implementation gates. The client integration test supplies its own executables on a restricted PATH. Keep paid runs outside the default suite. Use the [benchmark guide](evals/quality/README.md) to compare implementations.
 
-Edit the source directories. Keep one skill per `skills/<name>/SKILL.md` with a matching name and a concise description. Keep the router discoverable and add the new route there. Reference files relative to CORE within agent instructions. Put shared behavioral rules in protocols and decision triggers under the relevant principle index.
+Edit the source Markdown and adapters. Cargo embeds them using [build.rs](build.rs). Regenerate disposable overlays in `dist/` with `relay build`. Keep one skill per `skills/<name>/SKILL.md` with matching name and concise description. Add routes to the public router. Place shared behavioral rules in protocols and decision triggers under the relevant principle index.
 
-A role file starts with a heading followed by a one-line description and the role instructions. The generator uses that description for native discovery. Every reviewer needs a question, evidence requirement and a way to reject a false positive.
+A role file starts with a heading followed by a one-line description and the role instructions. Every reviewer needs a question, evidence requirement and a way to reject a false positive. When changing behavior add a positive example and a nearby case that should stay clean. Keep fixtures synthetic and runnable without network access.
 
-When changing review behavior, add a positive example and a nearby case that should stay clean. Keep fixtures synthetic and runnable without network access. Document the uncertainty of model evaluations separately from deterministic test results.
+## Release assets
+
+Run `bash scripts/package.sh` on each supported release host. The script builds a locked release and emits a native executable, its SHA-256 checksum and `relay-version` under `target/release-assets/`. Attach the assets for all platforms to the corresponding GitHub release before advertising the download command. Keep the version in Cargo.toml, Cargo.lock and install.sh aligned.

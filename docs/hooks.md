@@ -7,18 +7,18 @@ Use the Relay skill directly in Codex or Claude Code. For each explicit Relay pr
 Start from the Relay checkout. Choose one target or use `all` for both hosts plus the portable adapters.
 
 ```sh
-node scripts/install.mjs --target all --project ../my-project --dry-run
-node scripts/install.mjs --target all --project ../my-project
+relay init --target all --project ../my-project --dry-run
+relay init --target all --project ../my-project
 ```
 
-Install at the Git root. Use Node.js 20+, Git, a shell with POSIX command expansion and a compatible authenticated reviewer CLI on the hooks' PATH. Start the client in this project. Check the installed scripts in `.relay/core/scripts/hooks/`, the runtime and the generated configuration before trusting the project. The installer never grants trust or changes your home directory.
+Install at the Git root. Use the Relay binary, Git, a shell with POSIX command expansion and a compatible authenticated reviewer CLI on the hooks' PATH. Start the client in this project. Check the trusted Relay executable and generated configuration before trusting the project. Project initialization never grants trust.
 
 | Client | Project file | Enable | Example prompt |
 | --- | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/hooks/) | `.codex/hooks.json` | Trust the project, then review each definition in `/hooks`. Review changed definitions again. | `$relay build a parser and test an empty input` |
 | [Claude Code](https://code.claude.com/docs/en/hooks) | `.claude/settings.json` | Trust the project, check the commands in `/hooks` and start a new session. | `/relay build a parser and test an empty input` |
 
-The installer appends missing registrations and preserves other JSON settings and hooks. It rejects conflicting Relay commands. Use `--no-hooks` for an installation without new registrations. To remove the integration, remove only groups invoking `.relay/core/scripts/hooks/entry.mjs` from both settings files before removing the scripts.
+The installer appends missing registrations and preserves other JSON settings and hooks. It rejects conflicting Relay commands. Use `--no-hooks` for an installation without new registrations. To remove the integration, remove only groups invoking `relay hook codex` or `relay hook claude` from both settings files before uninstalling the binary.
 
 ## What runs
 
