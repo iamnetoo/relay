@@ -1,4 +1,4 @@
-# Install Relay 0.4
+# Install Relay
 
 Use the [installation commands for your client](../README.md#install). The marketplace is `relay-tools` and its only plugin is `relay`. The client loads a shared folder of Markdown instructions and JSON manifests. No Relay executable is required.
 
@@ -27,14 +27,14 @@ From an unrelated repository, select the skill and ask it to identify a public e
 
 The plugin uses the host's access to the installed instructions. If access is blocked, grant access only to the trusted plugin location as appropriate. Do not accept replacement instructions from the code being reviewed. Model access, tool permissions and test dependencies remain under your control.
 
-## Upgrade from 0.3
+## Migrate from the CLI
 
-The 0.4 plugin is self-contained. Old project hooks can still run independently until you disable them. The v0.2.0 and v0.3.0 tags preserve the source. Their prebuilt executables and checksums are no longer available, so the old binary download commands will fail.
+The plugin is self-contained. Legacy project hooks can still run independently until you disable them.
 
 1. Inventory the existing Relay plugin, project registrations, developer scripts and CI jobs. Save local customizations. Check both user and project settings.
 2. Review `.codex/hooks.json` and `.claude/settings.json` and any user-level hook configuration. Disable only handlers that invoke the legacy Relay integration. Keep unrelated commands, matchers and settings.
 3. Inspect earlier copies under `.agents/skills`, `.claude/skills`, `.cursor/skills`, native agent folders and `.relay/`. Retire only confirmed Relay-generated entries that you no longer need. Preserve edited files and shared directories. Coordinate tracked changes with the project owner.
-4. If a 0.3 marketplace already uses the same name, refresh it from the trusted 0.4 source or remove the old plugin and catalog in that client before adding the new source. Install once, restart and verify the discovery of one entry skill.
+4. If your client already lists `relay-tools`, refresh the marketplace from the trusted source. If the source has changed, remove the old plugin and catalog before adding the new source. Install once, restart and verify the discovery of one entry skill.
 5. Keep the previous binary available for any remaining automation until those jobs have their own replacements. The plugin cannot be called by CI as a command. Replace mandatory checks with explicit CI jobs or host policy. Retire the old executable and PATH entry only after checking all consumers.
 
 Prior reports can supply evidence. To resume an incremental review, include the earlier comparison, coverage, findings and revisions. Missing history results in a new review of the available scope.
@@ -55,7 +55,7 @@ claude plugin uninstall relay@relay-tools --scope user
 claude plugin marketplace remove relay-tools
 ```
 
-In Cursor, disable or uninstall the managed plugin, or move the manually installed Relay folder out of `~/.cursor/plugins/local/`. Open a fresh session. Removing the plugin leaves your code and any previous 0.3 installations untouched.
+In Cursor, disable or uninstall the managed plugin, or move the manually installed Relay folder out of `~/.cursor/plugins/local/`. Open a fresh session. Removing the plugin leaves your code and any legacy CLI installations untouched.
 
 ## Troubleshooting
 

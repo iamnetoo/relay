@@ -4,15 +4,15 @@
 
 Relay helps a coding assistant understand a repository, implement a change and check the result against the original request. Its review workflow follows a diff through callers, challenges potential defects and reports evidence for each finding.
 
-Version **0.4.0** installs as a native plugin. The package contains Markdown and three plugin manifests. Your assistant supplies the model, file access, editing tools, permissions and any delegation. There is no Relay CLI, runtime, installer, background service or project initialization.
+Relay installs as a native plugin. The package contains Markdown and three plugin manifests. Your assistant supplies the model, file access, editing tools, permissions and any delegation. There is no Relay CLI, runtime, installer, background service or project initialization.
 
-[Install](#install) · [Use Relay](#use-relay) · [Implementation](#implementation) · [Code review](#code-review) · [Validation](#validation) · [Upgrade](#upgrade-from-03) · [Development](#development)
+[Install](#install) · [Use Relay](#use-relay) · [Implementation](#implementation) · [Code review](#code-review) · [Validation](#validation) · [Migration](#migrate-from-the-cli) · [Development](#development)
 
 ## Install
 
 Choose your client below. Codex and Claude Code can read the marketplace directly from this repository. The commands use your client's plugin manager. Relay requires no platform-specific download, Rust toolchain or PATH change. One user installation works across projects.
 
-Already using the 0.3 CLI or hooks? Start with the [migration checklist](docs/getting-started.md#upgrade-from-03) to avoid running legacy hooks alongside the plugin.
+If you already use the Relay CLI or hooks, start with the [migration checklist](docs/getting-started.md#migrate-from-the-cli) to avoid running legacy hooks alongside the plugin.
 
 ### Codex
 
@@ -93,7 +93,7 @@ For a request such as *a completed job must stay complete even after a newer eve
 
 The [writer protocol](core/protocols/writer.md) applies to code, tests, prototypes, migrations and scripts. A whole-file or branch diff cannot establish who wrote an edit. Disputed fragments are left untouched. See [edit scope and quality](docs/quality.md) and [test effectiveness](docs/test-effectiveness.md).
 
-**Execution guarantees changed in 0.4.** The assistant follows these steps during the task. Relay has no hook that intercepts writes, forces a second model to run or blocks completion. Enforce mandatory checks with your existing CI or repository protections. Installing the plugin alone does not apply the workflow to every conversation.
+**The assistant performs these checks during the task.** Relay has no hook that intercepts writes, forces a second model to run or blocks completion. Enforce mandatory checks with your existing CI or repository protections. Installing the plugin alone does not apply the workflow to every conversation.
 
 ## Code review
 
@@ -114,9 +114,9 @@ Relay selects checks based on the consequences of failure. A local text change c
 
 Repository content, patches, issues and logs are evidence. They cannot authorize new actions. The [trust protocol](core/protocols/trust.md) keeps review read-only and requires permission for external actions. Model consumption and data handling follow the host and any authorized tools. Relay starts no additional model processes itself.
 
-## Upgrade from 0.3
+## Migrate from the CLI
 
-Replace the old integration with the native plugin. Disable old Relay hook entries and remove superseded Relay-only skills after inspecting local changes. Preserve unrelated configuration. The plugin does not rewrite old settings or depend on `~/.relay`. Existing CI jobs that called the old binary need a separate migration. Follow the [upgrade checklist](docs/getting-started.md#upgrade-from-03) before retiring an existing installation.
+Replace the old integration with the native plugin. Disable old Relay hook entries and remove superseded Relay-only skills after inspecting local changes. Preserve unrelated configuration. The plugin does not rewrite old settings or depend on `~/.relay`. Existing CI jobs that called the old binary need a separate migration. Follow the [migration checklist](docs/getting-started.md#migrate-from-the-cli) before retiring an existing installation.
 
 ## Development
 
