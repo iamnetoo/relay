@@ -4,6 +4,7 @@ mod live;
 mod offline;
 mod oracle;
 mod reports;
+mod review;
 const TASKS: [&str; 4] = ["feed", "refunds", "capacity", "resolver"];
 fn spec(name: &str) -> Result<V> {
     Ok(serde_json::from_str(match name {
@@ -51,6 +52,7 @@ pub fn dispatch(a: &Args) -> Result<V> {
         "--dry-run and --live are mutually exclusive"
     );
     match a.pos.first().map_or("offline", String::as_str) {
+        "review" => review::run(a),
         "proxy" | "fixture-check" => live::control(a),
         "worker" => benchmark::worker(),
         "check" => benchmark::check(&a.root()?),

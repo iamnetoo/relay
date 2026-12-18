@@ -3,6 +3,8 @@ use serde_json::{Value as V, json};
 use std::{fs, os::unix::fs::symlink, path::Path, process::Command};
 use tempfile::tempdir;
 const RELAY: &str = env!("CARGO_BIN_EXE_relay");
+#[path = "runtime/review.rs"]
+mod review;
 fn relay(root: &Path) -> Command {
     let mut cmd = Command::new(RELAY);
     cmd.env_clear()
@@ -492,9 +494,14 @@ fn offline_suite_and_bundled_instructions_are_self_contained() {
     assert_eq!(manifest["adapters"], 4);
     assert_eq!(manifest["principles"], 25);
     let suites = run(dir.path(), &["eval", "offline"]);
-    for name in ["planner", "hooks", "quality", "antiSlop"] {
+    for name in ["planner", "review", "hooks", "quality", "antiSlop"] {
         assert_eq!(suites[name]["pass"], true, "{name}");
     }
+    assert_eq!(suites["review"]["clean"], 4);
+    assert_eq!(suites["review"]["truePositives"], 4);
+    assert_eq!(suites["review"]["falsePositives"], 0);
+    assert!(suites["review"]["tokens"].is_null());
+    assert_eq!(suites["review"]["lifecycle"]["states"][5], "regression");
     assert_eq!(suites["quality"]["faults"], 37);
     assert_eq!(suites["hooks"]["cases"], 36);
     assert_eq!(suites["antiSlop"]["falsePositives"], 0);

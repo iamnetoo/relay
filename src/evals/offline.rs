@@ -382,7 +382,7 @@ pub(super) fn run(a: &Args) -> Result<V> {
         }
         "offline" => {
             a.validate("", 1)?;
-            let results = json!({"planner":planner()?,"antiSlop":anti(a)?,"quality":quality()?,"hooks":hooks()?});
+            let results = json!({"planner":planner()?,"review":review::run(a)?,"antiSlop":anti(a)?,"quality":quality()?,"hooks":hooks()?});
             ensure!(
                 results
                     .as_object()
@@ -458,6 +458,25 @@ fn planner() -> Result<V> {
         ),
         ("docs/payments.md", Some("editorial"), "trivial", ""),
         (
+            "src/lib.rs",
+            Some("-pub fn open()"),
+            "medium",
+            "consumer-contract",
+        ),
+        (
+            "src/options.py",
+            Some("-parser.remove('--output')"),
+            "medium",
+            "consumer-contract",
+        ),
+        (
+            "src/settings.js",
+            Some("+process.env.NEW_NAME"),
+            "medium",
+            "consumer-contract",
+        ),
+        ("src/internal.rs", Some("+fn compute() {}"), "low", ""),
+        (
             "lib/get.ts",
             Some("if (!isAdmin) return false"),
             "high",
@@ -485,6 +504,20 @@ fn planner() -> Result<V> {
     ] {
         let input = [json!({"path":path,"text":t})];
         let plan = repository::plan(&input, "adaptive", &[])?;
+        ensure!(
+            plan["generalistIndependentIfAuthorized"]
+                == matches!(level, "medium" | "high" | "critical"),
+            "Wrong generalist routing"
+        );
+        if matches!(
+            role,
+            "consumer-contract" | "api-compatibility" | "data-rollout"
+        ) {
+            ensure!(
+                arr(&plan["core"]).contains(&json!("compatibility")),
+                "Missing compatibility review"
+            );
+        }
         ensure!(
             plan["risk"] == level
                 && !plan.to_string().contains("malicious")
