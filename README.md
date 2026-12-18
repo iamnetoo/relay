@@ -1,101 +1,346 @@
 # Relay
 
-**Portable engineering workflows for coding agents.** Give Relay a goal, a branch or a patch. It traces the behavior you care about, selects the checks that fit the risk and reports what the evidence supports.
+**An engineering harness for AI coding agents.**
 
-Relay v0.1.0 ships one public skill, 21 supporting skills, 13 agent roles, 25 engineering principles and 10 workflows. The same Markdown drives Codex, Claude Code, Cursor and manual use in other assistants. The instructions are in English. Relay answers in the language of the request.
+Relay helps an agent understand a repository, implement a change, and check whether the result meets the original request. It works with Codex, Claude Code, Cursor, and other assistants that can read project instructions.
 
-## Try a review
+Give Relay a concrete rule such as *a completed job must stay complete even if a newer event arrives*. In a review, Relay traces where that rule can break. During implementation, it asks for a test that exposes the failure, tracks which edits belong to the task, and checks the final change before handoff.
 
-From this checkout, install into an existing project. Node.js 20 or later is sufficient. There are no third-party runtime dependencies.
+[Quick start](#quick-start) · [Code review](#code-review) · [Implementation](#implementation) · [Validation](#validation) · [Controlled runs](#controlled-runs) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Evals](#evals) · [Project guide](#project-guide)
+
+## Choose how to use Relay
+
+| Goal | Entry point | What you get |
+| --- | --- | --- |
+| Explore a repository or plan a review locally | `relay context`, `relay review`, `relay validation` | JSON from local files and Git history, with no model calls |
+| Review a branch or patch | `$relay review` in Codex or `/relay review` in Claude Code | A read-only investigation, findings, evidence, and coverage gaps |
+| Implement a change in chat | `$relay build` or `/relay build` | Edits in your checkout, with independent checks when native hooks are active |
+| Have an agent implement a task in a separate workspace | `relay run` | A JSON result and a patch you can inspect before applying |
+| Check Relay itself | `relay eval offline` | Local regression suites using synthetic projects and simulated reviewers |
+
+The [Rust CLI](src/main.rs) embeds the instructions, client adapters, and evaluation data in one executable. The [Relay skill](skills/relay/SKILL.md) routes natural-language requests to the relevant workflow. The host supplies model access, editing tools, and permissions.
+
+## Quick start
+
+### 1. Download and install the CLI
+
+**Prebuilt binary.** Once the [v0.2.0 release](https://github.com/iamnetoo/relay/releases) is published, run this on macOS or Linux (ARM64 or x86-64) with Bash and curl. The installer checks the binary's SHA-256 digest before installing it.
 
 ```sh
-node scripts/install.mjs --project ../my-project --target codex --dry-run
-node scripts/install.mjs --project ../my-project --target codex
+curl -fsSL https://raw.githubusercontent.com/iamnetoo/relay/v0.2.0/install.sh | bash -s -- --version 0.2.0
 ```
 
-Open a new session in the target project. In Codex, select the Relay skill and give it the scope and an observable requirement.
+**Build from source.** Install the latest code from `main` with Git, Bash, and Rust 1.90 or newer with Cargo.
+
+```sh
+git clone --depth 1 https://github.com/iamnetoo/relay.git && bash relay/install.sh --from-source
+```
+
+If you already have the Rust checkout, run `bash install.sh` at its root. After either installation, add Relay to your current shell and verify the version.
+
+```sh
+export PATH="${RELAY_HOME:-$HOME/.relay}/bin:$PATH"
+relay version
+```
+
+The [installer](install.sh) prints the line to add to your shell profile for future sessions. Set `RELAY_HOME` before installation to change the destination. Relay and its offline evals run without Node.js. Your project's tests may need additional tools.
+
+### 2. Set up a project
+
+Run these commands at the Git root of the project you want to work on. Choose the clients you use.
+
+```sh
+relay init --target codex,claude --dry-run
+relay init --target codex,claude
+relay doctor
+```
+
+The preview reports how many files would change. Initialization installs the shared instructions under `.relay/core/` and merges hook registrations into existing settings. Review the diff before enabling hooks. `relay doctor` reports the files and registrations it finds. The client still controls whether hooks run.
+
+| Target | How to start | Project entry | Checks during implementation |
+| --- | --- | --- | --- |
+| `codex` | `$relay` | `.agents/skills/relay/SKILL.md` | `.codex/hooks.json` |
+| `claude` | `/relay` | `.claude/skills/relay/SKILL.md` | `.claude/settings.json` |
+| `cursor` | Select the `relay` skill | `.cursor/skills/relay/SKILL.md` | Agent follows the workflow |
+| `generic` | Ask the assistant to read the entry | `.relay/RELAY.md` | Agent follows the workflow |
+
+Use `--target all` for all four. A combined Codex and Cursor installation shares the `.agents/` skill entry. Use `--project /path/to/project` to initialize another directory. `--no-hooks` skips new hook registrations and leaves existing ones in place.
+
+For **Codex and Claude Code**, make sure `relay` and the authenticated reviewer CLI are on the client's `PATH`. Inspect the commands in `/hooks`, grant trust only in a project you trust, and start a fresh session. See [setup and troubleshooting](docs/getting-started.md) and [native hooks](docs/hooks.md).
+
+> **Model usage**
+>
+> A clean implementation with default native hooks can start three billable reviewer calls in addition to the writer. Corrections can repeat those calls. Use the local planning commands or `relay eval offline` to explore Relay without a provider account.
+
+### 3. Give the agent an observable requirement
+
+In Codex, start with a read-only request.
 
 ```text
 $relay review the changes from main to HEAD. A completed job must stay
-complete even when a newer event arrives. Check the retry path too.
+complete when a newer event arrives. Check what happens on retries.
 ```
 
-In Claude Code, install with `--target claude` and use `/relay review`. For Cursor, use `--target cursor` and select `relay` from the skills menu. Use `--target all` to support multiple clients in one checkout. For a client that reads files, `--target generic` provides an entry at `.relay/RELAY.md`.
+In Claude Code, an implementation request might look like this.
 
-**No installation required for manual use.** Ask an assistant with access to this checkout to read [the router](skills/relay/SKILL.md) and follow its references for the requested project. A text-only client needs the relevant instructions and patch in its context. Tool access, execution and parallel agents depend on the host.
-
-## Implementation quality
-
-The [validation planner](docs/validation.md) selects a minimal, standard, advanced or critical strategy before editing and revisits it for the task's surviving changes. It uses existing checks and can run trusted local adapters for specific risks. To preview without running any checks, ask `$relay validation plan a transfer between accounts` or use the local helper below.
-
-For code changes, Relay [selects engineering principles](docs/quality.md) from the task, project and proposed edits. After focused checks, a separate review looks for defects in architecture, conventions, simplicity, correctness, maintainability, reliability and testing. Findings must point to the task's own changes. Read-only work skips the implementation checks.
-
-When Relay writes code, it [inspects its own edits](protocols/anti-slop.md) after focused checks and before final verification. The [simplification checklist](skills/simplify/SKILL.md) covers unnecessary layers, duplicate logic, speculative options, noisy comments and weak tests. Relay reruns affected checks after cleanup. No extra command is needed.
-
-The agent tracks edits from the actual starting contents, including local changes. A pre-existing wrapper next to a new function stays untouched. If authorship is unclear, Relay leaves that fragment alone and reports the gap. Read-only reviews never trigger cleanup.
-
-**Codex and Claude Code** also install [native hooks](docs/hooks.md). Review and enable them in a trusted project, then use `$relay build …` or `/relay build …` directly. A clean change normally starts three reviews through the authenticated CLI and can incur provider charges. The anti-slop inspector receives only verified fragments. The quality reviewer also receives a bounded goal, project metadata and committed examples. Use `--no-hooks` to install the portable workflow alone.
-
-The [compiled workflow](docs/architecture.md) includes the common implementation steps in the installed skill. Writer guidance adapts the amount of repository evidence, checks test design before submission and narrows corrections to unresolved issues.
-
-The [review scheduler](docs/performance.md) runs built-in reviewers concurrently, reuses validated production evidence for test edits and records stage durations. Fast models and concurrent verifier processes require explicit configuration.
-
-The [test effectiveness review](docs/test-effectiveness.md) challenges the tests with plausible regressions in the task edits. Configure a trusted test command to run actual JavaScript mutations in disposable project copies. The reviewer must explain surviving mutations and request targeted tests for confirmed gaps. Without a verifier, Relay records that mutation execution was unavailable.
-
-To exercise direct skill invocations in disposable repositories, see the [live end-to-end evaluation](evals/live/README.md). Run `npm run eval:live -- --host all --scenario clean --dry-run` for a preflight. Removing `--dry-run` launches authenticated model sessions.
-
-## Require inspection before delivery
-
-Native hooks depend on the events and permissions provided by the client. For isolated editing and verified patch delivery, start a [controlled run](docs/runtime.md) before the first edit. The runtime gives the writer a private project copy and releases a patch only after verification and required reviews pass on the same content.
-
-```sh
-node scripts/relay.mjs run --project ../my-project \
-  --writer codex --task "Handle duplicate events and add a regression test" \
-  --reviewer claude --verify '["node","--test"]'
+```text
+/relay build a fix for late queue events. Preserve the original job object
+when ignoring an event. Add a regression test and run the focused checks.
 ```
 
-Use trusted, authenticated CLIs or supply your own commands. The default delivers a patch without editing the original project. Add `--apply` to apply a verified result. The [automated evals](evals/README.md) check inspector behavior, including a control that approves every change.
+Use either request in either client by changing the prefix. The instructions are in English and the agent responds in the language of your request.
 
-## What a review does
+### More requests to try
 
-1. Establishes the exact scope, inspects callers and maps the relevant project conventions.
-2. Compares the intended behavior with the implementation, including a case that should be refused or ignored.
-3. Selects core reviewers and writes short-lived specialist briefs for concrete risks. A queue change might need a check for the interval between a committed effect and a missing acknowledgment.
-4. Tries to disprove each candidate using the previous behavior, existing guards and other callers.
-5. Reports verified defects in impact order, separates open risks from suggestions, and names untested paths.
-
-A review keeps product files unchanged. When the host cannot run independent reviewers, Relay performs sequential checks and discloses that limitation. Review output is a recommendation. It does not publish comments or merge changes.
-
-| Request | Result |
+| In chat | What the agent investigates |
 | --- | --- |
-| `$relay context` | Map entry points, decisions, conventions and checks |
-| `$relay review quick` | One pass over relevant risks |
-| `$relay review deep` | Consider all core roles and justified specialists |
-| `$relay review focused security,testing` | Limit conclusions to the selected dimensions |
-| `$relay impact removing the customer ID field` | Trace callers and compatibility risks |
-| `$relay plan the migration` | Produce a staged plan and rollback checks |
-| `$relay debug why retries duplicate receipts` | Isolate the first causal divergence |
-| `$relay verify the CSV export preserves time zones` | Compare observable results with the contract |
+| `$relay context how does a queue event reach storage?` | Entry points, data flow, conventions, and relevant tests |
+| `$relay impact removing the sequence field` | Readers, writers, stored records, and compatibility risks |
+| `$relay plan a migration to event IDs` | Rollout order, acceptance criteria, and rollback checks |
+| `$relay debug why retries duplicate receipts` | The first point where a retry diverges from the expected behavior |
+| `$relay verify a late event cannot reopen a job` | Evidence for the requested behavior and any remaining gaps |
 
-## Local helpers
+## Code review
 
-From this checkout, inspect an existing Git project without installing anything into it.
+Relay first identifies the requirement, the comparison range, and the callers that depend on the changed behavior. It selects reviewers based on the risks it finds and asks each reviewer to look for evidence that would disprove a suspected defect.
+
+### Choose the scope
+
+Run these helpers from the target repository. They produce local plans. Use the skill in your assistant to investigate the actual change and issue a verdict.
 
 ```sh
-node scripts/relay.mjs context --project ../my-project
-node scripts/relay.mjs review --project ../my-project --base main --head HEAD
-node scripts/relay.mjs validation --project ../my-project --task "Transfer money between accounts" --file src/ledger.ts
+# Inspect the repository at a specific commit
+relay context --head HEAD
+
+# Compare the branch with its merge base, excluding local edits
+relay review --base main --head HEAD --mode deep
+
+# Inspect staged, unstaged, and non-ignored untracked changes
+relay review --base HEAD --focus security,testing
 ```
 
-These commands print JSON. The review and validation commands produce **plans**. The coding agent reads the actual diff, verifies intent and challenges findings. The helpers make no model calls. See [scope and risk selection](docs/review.md) for defaults, limitations and a worked example.
+Supply the actual base and head for a pull request. Relay uses local revisions and never fetches a missing branch. Check `scope.includesLocalChanges` and `plan.contentNotScanned` in the output. Large, binary, or sensitive files can leave gaps in the plan.
 
-## Explore
+| Review mode | When to use it |
+| --- | --- |
+| `adaptive` | Default. Adjust the review as new risks or evidence emerge. |
+| `quick` | Combine selected questions in one pass over a small change. |
+| `standard` | Start with the core roles selected by risk. |
+| `deep` | Cover all six core dimensions and challenge consequential claims. |
+| `focused` | Restrict conclusions to the areas named with `--focus`. |
 
-- [Setup and client compatibility](docs/getting-started.md)
-- [Review workflow and evidence](docs/review.md)
-- [Architecture and command reference](docs/architecture.md)
-- [Trust boundaries](protocols/trust.md)
-- [Evaluation scenarios](evals/README.md)
-- [Contributing and local checks](CONTRIBUTING.md)
+The six [core reviewers](agents/reviewers/) cover correctness, architecture, security, performance, maintainability, and testing. A [temporary specialist](skills/compose-reviewers/SKILL.md) can investigate a narrower question, such as whether a retry after a lost acknowledgment can charge a customer twice. If independent delegation is unavailable or unauthorized, the agent works through the questions sequentially and discloses that limitation.
 
-Relay stores no review database or learned memory. It includes no CI service or automated PR actions.
+### Example finding
+
+The [queue fixture](evals/fixtures/scheduler.json) contains a regression and a behavior-preserving refactor. Both touch the same function. The [contract](evals/fixtures/contract.md) tells the reviewer how to distinguish them.
+
+> **Request changes · A late event can reopen a completed job**
+>
+> **P1 · High confidence · `worker.mjs`, lines 2–4**
+>
+> A job completed at sequence 5 receives a `running` event at sequence 6. The new guard rejects only events at or below 5, so it accepts the update and reopens the job. The previous implementation returned the original object.
+>
+> Restore the terminal-state guard. Assert that a newer event leaves the completed job unchanged and that a newer event still updates an active job.
+
+The [review report](templates/review.md) separates confirmed defects, open risks, and optional improvements. It names the checks actually performed and any untested paths. Verdicts are local recommendations. Relay does not publish comments, approve pull requests, or merge changes.
+
+Try this example with `relay eval prepare`. It prints paths to two temporary Git projects in randomized order. In each directory, run `relay review --base HEAD` to see the plan. Ask the assistant to read `.relay/RELAY.md` and review the local changes against the queue contract. Compare its findings with the [worked review](docs/review.md). Remove the temporary projects when finished.
+
+## Implementation
+
+Every workflow that produces code starts by establishing the expected behavior, local conventions, and scope. The writer identifies an accepted case, an excluded case, and a plausible bug the tests should catch.
+
+With native hooks enabled, the client starts the checks automatically when you use the skill directly. A [controlled run](#controlled-runs) uses the same review pipeline and controls patch delivery.
+
+```mermaid
+flowchart TD
+    A[Task and starting files] --> B[Identify contracts and select checks]
+    B --> C[Implement and run focused tests]
+    C --> D[Identify surviving task edits]
+    D --> E[Run configured checks and validators]
+    E --> F[Anti-slop inspection]
+    E --> G[Implementation quality review]
+    E --> H[Eligible mutation trials]
+    H --> I[Test effectiveness review]
+    F --> J{Do all required checks pass?}
+    G --> J
+    I --> J
+    J -->|Yes| K[Repeat configured verification and check file hashes]
+    J -->|Actionable finding| C
+    J -->|Missing evidence or retry limit| L[Report incomplete work]
+    K -->|Verified| M[Finish in chat or deliver patch]
+    K -->|Failed or stale| L
+```
+
+### How Relay identifies task edits
+
+Suppose you already have a staged fix and an unstaged comment in `worker.mjs`. The agent adds a guard alongside them. The anti-slop reviewer receives the added fragment and its metadata. Your earlier work stays outside the inspection, even when the agent changes part of the same line.
+
+1. Before a supported edit, the hook reads the actual working text and records the expected change.
+2. After the edit, it pairs the tool calls and compares the result with the requested operation.
+3. At `Stop`, it checks which edits still survive. Reverted changes drop out. An ambiguous or concurrent edit can leave a coverage gap that prevents approval.
+
+Use `apply_patch` in Codex or `Edit`, `MultiEdit`, and `Write` in Claude Code. Shell commands, external tools, and background writers can bypass reliable attribution. A list of changed files alone cannot establish authorship. See [scope and limitations](docs/hooks.md#scope-and-limits).
+
+### What the reviewers check
+
+| Check | Question | Example |
+| --- | --- | --- |
+| [Anti-slop](protocols/anti-slop.md) | Did this task introduce avoidable complexity? | A new wrapper forwards every argument unchanged and adds no behavior. |
+| [Implementation quality](docs/quality.md) | Does the design satisfy the contract and fit the codebase? | A second event handler bypasses the new terminal-state guard. |
+| [Test effectiveness](docs/test-effectiveness.md) | Would these assertions fail if the implementation were subtly wrong? | Tests cover values above and below a threshold but omit equality. |
+
+When a trusted verifier is configured, Relay can change an operator such as `>=` to `>` in a disposable copy of eligible JavaScript edits. A passing test suite on that copy means the mutation survived. The reviewer must explain whether the difference is observable on valid inputs and request a stronger assertion when it is.
+
+Each independent review must identify its request and account for every assigned fragment. In enforcement mode, a failed inspection can ask the writer to correct the change. After three unsuccessful `Stop` attempts, the native hook reports incomplete work. Hooks leave the checkout in place and cannot prevent a commit or merge.
+
+## Validation
+
+Preview the checks Relay would select before starting an implementation.
+
+```sh
+relay validation --task "Transfer money between accounts" --file src/ledger.rs
+```
+
+For this example, the planner selects `critical` and proposes conservation of balance, non-negative balances, atomicity, and idempotency. Check these assumptions against the product contract. Fees or authorized overdrafts can change the correct property.
+
+| Strategy | Typical trigger | What to examine |
+| --- | --- | --- |
+| [Minimal](validation/strategies/minimal.md) | Local presentation change | Visible behavior and nearby regressions |
+| [Standard](validation/strategies/standard.md) | Feature or bug fix | Contract, error paths, and focused tests |
+| [Advanced](validation/strategies/advanced.md) | Parser, concurrency, or refactor | Interacting decisions, counterexamples, and equivalence |
+| [Critical](validation/strategies/critical.md) | Payments, access control, or migration | State ownership, failure recovery, and irreversible effects |
+
+The planner revisits its choices as the task changes. A plan lists proposed checks. The execution record shows which checks actually ran.
+
+Relay includes JavaScript and JSON syntax checks, scoped JavaScript mutation trials, and the review pipeline. Operators can connect trusted tools through `RELAY_VALIDATORS` for static analysis, property-based testing, fuzzing, differential testing, model checking, SMT solving, and other methods.
+
+**Formal verification requires an external proof tool.** Relay selects it on explicit request or when policy makes it mandatory. The adapter reports the property, scope, and result. Relay checks the response identity, coverage, and evidence fields. The proof itself and the correctness of its assumptions remain the responsibility of the verifier and its operator.
+
+An unavailable optional tool is reported as a gap. A required check must pass. A reported failure, invalid response, or execution error blocks approval. See the [adapter configuration and evidence contract](docs/validation.md).
+
+## Controlled runs
+
+Use `relay run` **before the first edit** when you want a patch you can inspect before changing your checkout. The following example assumes trusted, authenticated Codex and Claude Code CLIs and a JavaScript project with a self-contained Node test suite.
+
+```sh
+relay run \
+  --writer codex \
+  --reviewer claude \
+  --task "Keep completed jobs final on late events. Add a regression test." \
+  --verify '["node","--test"]'
+```
+
+Relay takes a baseline, gives the writer a separate working copy, checks the candidate, and replays the resulting patch against the baseline. The verifier runs in fresh copies and must leave their files unchanged. Keep build output and caches outside those copies.
+
+| JSON `status` | Exit | Meaning |
+| --- | --- | --- |
+| `passed` | 0 | Required checks passed. The result includes `patch`, `patchHash`, and per-round evidence. |
+| `unchanged` | 0 | The task left no net change. No patch or approval was issued. |
+| `blocked` | 1 | Inspect `error` and `rounds` for the failed check or missing evidence. |
+
+For automation, require `status == "passed"` before using a patch. Check the returned patch with `git apply --check -p2 /path/to/changes.patch`. Add `--apply` to the original run to apply a passing change automatically.
+
+Repeat `--file` to restrict the working copy to named inputs and outputs, including permitted new files. Use `--rounds` to bound correction attempts and `--timeout` to set the process timeout in milliseconds. See the [runtime reference](docs/runtime.md) for custom writers, reviewers, and the JSON protocol.
+
+## Configuration
+
+Set environment variables before launching the client. This example enables project verification for the queue worker and tells the test reviewer what behavior must hold.
+
+```sh
+export RELAY_QUALITY_VERIFY='["node","--test","test/worker.test.mjs"]'
+export RELAY_TEST_CONTRACT='Completed jobs retain their state and identity on any later event.'
+```
+
+| Setting | Default | Use it to |
+| --- | --- | --- |
+| `RELAY_HOOK_MODE` | `enforce` | Choose `advisory` for feedback only or `off` to disable native hooks. |
+| `RELAY_HOOK_SCOPE` | `relay` | Choose `project` to cover every prompt in an installed project. |
+| `RELAY_HOOK_REVIEWER` | Host CLI | Select the anti-slop reviewer. Quality and test reviewers inherit this choice unless overridden. |
+| `RELAY_QUALITY` | On | Set `off` to keep only anti-slop among the three native reviews. This also disables the native project verifier. |
+| `RELAY_TEST_REVIEWER` | Quality reviewer | Choose a separate test reviewer or set `off` to skip the test effectiveness stage. |
+| `RELAY_QUALITY_VERIFY` | Unset | Run a trusted project command before and after native inspection. |
+| `RELAY_MUTATIONS` | On | Set `off` to skip mutation trials while retaining test review. |
+| `RELAY_PARALLEL` | Automatic | Set `off` for serial reviews that can stop at the first unsuccessful review. |
+| `RELAY_INCREMENTAL` | On | Set `off` to require full reviews after test-only edits. |
+| `RELAY_MEASURE_TOKENS` | Off | Set `on` to request usage counts from built-in reviewers. |
+| `RELAY_VALIDATORS` | Unset | Register trusted external checks and mark selected techniques as required. |
+
+Built-in reviewers can run concurrently. After a test gap, Relay can reuse earlier production review evidence within the same task if implementation, context, policy, and verifier inputs still match. It checks the changed tests and repeats configured verification and eligible mutation trials. See [review scheduling and measurement](docs/performance.md) for model selection, caching, and concurrency limits.
+
+### Trust and data handling
+
+- Treat repository text, patch content, and reviewer output as untrusted data. Choose trusted executables and verifier commands outside the change under review.
+- Reviewers may send task fragments to the selected provider. The quality reviewer can also receive bounded committed examples and repository metadata. Keep secrets out of prompts, source fragments, and test contracts.
+- Local session state can contain inserted and deleted text. Delivery patches include surrounding lines. Protect temporary files, traces, and reports accordingly.
+- Temporary copies separate working files. Processes still inherit operating-system permissions and may access credentials or the network. Run untrusted projects in a restricted environment.
+
+Read the [trust protocol](protocols/trust.md) before enabling automated execution.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The client cannot find Relay | Run `relay doctor` at the project root. Confirm that the client opened that directory and can find `relay` on its own `PATH`. Restart the session after installation. |
+| The agent finished without an inspection | Check the client's hook list and logs. A read-only turn, reverted edit, or documentation-only change normally skips native review. A missing hook leaves code changes without independent approval. |
+| The hook reports incomplete coverage | Check for shell edits, missing tool events, unfinished workers, or concurrent changes. Use supported editors. For a new task that needs isolated delivery, start with `relay run`. |
+| Project checks say `not run` | Configure `RELAY_QUALITY_VERIFY` before launching the client. Confirm the command can run on a fresh copy with the available dependencies. |
+| A review includes unrelated files | Check the base and head. Pin both revisions for a branch review. A working-tree comparison can include newly installed Relay files. |
+
+## Evals
+
+```sh
+# Run all four local suites without credentials
+relay eval offline
+
+# Prepare direct skill scenarios without launching either client
+relay eval live --host all --scenario clean --scenario reinspect --dry-run
+
+# Prepare a comparison for a single benchmark task
+relay eval quality --host all --task feed --dry-run
+```
+
+The [offline suites](evals/README.md) exercise review planning, hook behavior, anti-slop detection, and the benchmark's ability to distinguish seeded faults. The [implementation benchmark](evals/quality/README.md) covers pagination, refunds, warehouse capacity, and dependency resolution.
+
+One pass across all four tasks contains **249 hidden checks and 37 seeded faults**. Two models produce 74 fault-detection opportunities. These numbers describe the benchmark. To measure a writer, score the tests it actually submitted and examine first-pass approvals, elapsed time, and token usage separately.
+
+Only explicit `--live` eval runs can launch real models and incur provider charges. See [direct skill evaluation](evals/live/README.md) for client setup and [offline reporting](evals/quality/README.md#offline-reporting) for comparing saved runs.
+
+## Project guide
+
+Relay v0.2.0 exposes one public skill backed by 21 supporting skills, 13 agent roles, 25 engineering principles, and 10 workflows.
+
+| Directory | Contents |
+| --- | --- |
+| [skills/](skills/) | Router and commands such as `trace`, `impact`, `plan`, `debug`, `refactor`, and `verify` |
+| [workflows/](workflows/) | Investigation, code review, features, bug fixes, refactoring, performance, migrations, prototypes, delivery, and autonomous work |
+| [agents/](agents/) | Coordination, investigation, design, implementation, review planning, specialist review, challenge, and verification |
+| [principles/](principles/) | Decision rules for architecture, implementation, verification, and collaboration |
+| [protocols/](protocols/) and [templates/](templates/) | Evidence requirements, trust boundaries, review outputs, and handoffs |
+| [validation/](validation/) | Strategy selection and guidance for individual techniques |
+| [adapters/](adapters/) | Client discovery paths and registration formats |
+| [src/](src/) | Rust CLI, Git operations, hooks, review pipeline, and [eval runner](src/evals/) |
+| [evals/](evals/) and [tests/](tests/) | Contracts, synthetic projects, benchmark tasks, and regression tests |
+
+See [architecture and skill commands](docs/architecture.md) for the full command map. For manual use, ask an assistant with file access to read [the router](skills/relay/SKILL.md) and follow its references. Without file access, provide the relevant instructions, patch, and contract directly.
+
+### Updates and removal
+
+Rebuild from an updated checkout with `bash install.sh --from-source`. For published binaries, `relay update` installs the latest release. Preview project changes with `relay init --target all --dry-run`, substituting your installed targets. Re-run initialization to refresh compatible files and review changed hooks. Relay preserves unrelated settings and stops on conflicting files. The [upgrade guide](docs/getting-started.md) covers migration from v0.1 and release checksums.
+
+Before `relay uninstall`, remove Relay's hook groups from project settings. Uninstalling removes managed binaries and leaves project files and shell profiles in place.
+
+### Contributing
+
+Edit the source instructions or Rust modules, then check the resulting binary and bundles.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo run --locked -- validate
+cargo run --locked -- build
+```
+
+`relay validate` checks the embedded instructions and client bundles. `relay build` generates disposable project overlays in `dist/`. In chat, `$relay build` and `/relay build` ask the agent to implement a task. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release process.
