@@ -1,0 +1,6 @@
+{
+  "entry": ".agents/skills/relay/SKILL.md",
+  "hooks": ".codex/hooks.json",
+  "agents": ".codex/agents",
+  "format": "toml"
+}
