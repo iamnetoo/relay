@@ -373,9 +373,6 @@ fn review_keeps_context_history_and_report_contracts() {
             "plain labels",
         ],
     );
-    let template = read("core/templates/review.md");
-    assert!(template.contains("| Severity | Finding | Action | Evidence |"));
-    assert!(template.contains("### [P1] Observable failure\n\n![Request Change]"));
     requires(
         "templates/finding.md",
         &[
@@ -385,6 +382,82 @@ fn review_keeps_context_history_and_report_contracts() {
             "**Recommendation**",
         ],
     );
+}
+
+#[test]
+fn markdown_badges_match_between_table_and_finding() -> Result<()> {
+    let report = read("core/templates/review.md");
+    let finding = read("core/templates/finding.md");
+    assert!(report.contains("| Severity | Finding | Action | Evidence |"));
+    let catalog = read("core/protocols/review-reporting.md");
+    for doc in [&report, &finding, &catalog] {
+        for fallback in [
+            "Show plain text offline",
+            "Use plain labels offline",
+            "plain label fallback when images are unavailable",
+        ] {
+            ensure!(
+                !doc.contains(fallback),
+                "Offline Markdown must retain badges"
+            );
+        }
+    }
+    let images = Regex::new(
+        r"!\[([^\]]+)\]\(https://img\.shields\.io/badge/([A-Za-z0-9%]+(?:-[A-Za-z0-9%]+)?)-([0-9A-F]{6})\?style=flat-square\)",
+    )?;
+    let row = report
+        .lines()
+        .find(|line| line.starts_with("| !["))
+        .context("No finding row")?;
+    let cells: Vec<_> = row.trim_matches('|').split('|').map(str::trim).collect();
+    assert_eq!(cells.len(), 4);
+    assert!(cells[1].contains("](#stable-id)"));
+    let badges = |line: &str| {
+        images
+            .captures_iter(line)
+            .map(|c| (c[1].to_owned(), c[2].to_owned(), c[3].to_owned()))
+            .collect::<Vec<_>>()
+    };
+    for i in [0, 2, 3] {
+        assert_eq!(badges(cells[i]).len(), 1, "Missing badge in column {i}");
+    }
+    let table = badges(row);
+    for source in [&report, &finding] {
+        let mut lines = source.lines();
+        let heading = lines
+            .find(|line| line.starts_with("### ["))
+            .context("No finding heading")?;
+        let severity = heading
+            .trim_start_matches("### [")
+            .split_once(']')
+            .context("Missing severity")?
+            .0;
+        assert!(matches!(severity, "P0" | "P1" | "P2" | "P3"));
+        let line = lines
+            .find(|line| !line.is_empty())
+            .context("Missing detail badges")?;
+        let detail = badges(line);
+        assert_eq!(
+            detail.len(),
+            3,
+            "Expected action, risk and evidence below {heading}"
+        );
+        assert_eq!(detail[0], table[1]);
+        assert_eq!(detail[2], table[2]);
+        assert_eq!(
+            table[0],
+            (
+                format!("{severity} · {}", detail[1].0),
+                format!("{severity}-{}", detail[1].1),
+                detail[1].2.clone()
+            )
+        );
+        for (label, slug, color) in detail {
+            assert_eq!(slug, label.replace(' ', "%20"));
+            assert!(catalog.contains(&format!("{label} {color}")));
+        }
+    }
+    Ok(())
 }
 
 #[test]

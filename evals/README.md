@@ -10,7 +10,7 @@ cargo test --locked --test offline
 
 ## What the suites measure
 
-- [Plugin tests](../tests/plugins.rs) check marketplace paths, versions, direct skills, router coverage, agent metadata, allowed package contents, instruction reachability, writer coverage and review conventions.
+- [Plugin tests](../tests/plugins.rs) check marketplace paths, versions, direct skills, router coverage, agent metadata, allowed package contents, instruction reachability, writer coverage and consistency of the Markdown badge examples.
 - [Review cases](src/review.rs) pair four seeded regressions with four compatible changes. The oracle compares fixed JavaScript functions in a test-only Boa context. Positive and noisy controls exercise detection, misses and false positives. No candidate code is loaded from a recorded review.
 - The [queue fixture](fixtures/scheduler.json) checks the [contract](fixtures/contract.md) for final, active and stale jobs. The [starter patch](fixtures/starter.patch) is available for manual exercises with pre-existing work.
 - [Anti-slop examples](fixtures/anti-slop.json) include four before/after pairs and four cases to keep. Tests compare the outputs of the paired examples on sample inputs and check the control layout. They do not measure an assistant's ability to choose a cleanup.

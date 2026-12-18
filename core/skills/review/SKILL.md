@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a PR, patch, branch or local changes read-only, including incremental rechecks.
+description: Review a PR, patch, branch or local changes read-only, including incremental rechecks and Markdown findings with badges.
 ---
 
 # Review
@@ -14,4 +14,4 @@ Follow `workflows/code-review.md` in read-only mode. Accept adaptive (default), 
 - **Patch only** — Review the supplied changes and note unavailable context. Never silently substitute the current checkout for a named PR.
 - **Incremental** — Read `protocols/review-reconciliation.md` before inspecting the new delta. Accept an explicitly provided earlier review or snapshot. Recheck prior findings even when the delta is empty. If the history cannot be verified, disclose that and review the full available scope.
 
-Use trusted read-only host operations. When using Git disable external diff and text conversion. Check that the comparison did not move during inspection. Follow `protocols/review-reporting.md` and `templates/review.md`. Return the report in chat unless the user requests an artifact.
+Use trusted read-only host operations. When using Git disable external diff and text conversion. Check that the comparison did not move during inspection. Before responding, read `protocols/review-reporting.md` and `templates/review.md`. For Markdown with findings, include the badge table and a separate line of action, risk and evidence badges below each finding heading. Keep the Markdown image syntax even offline. Return the report in chat unless the user requests an artifact.

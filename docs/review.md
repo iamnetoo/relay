@@ -19,7 +19,7 @@ The Generalist Reviewer follows a complete user journey and a failure or rollbac
 
 For a queue change, compare a completed job at sequence 4 with an active event at sequence 5. If the new guard checks only ordering, trace how the completed job can reopen. Inspect upstream filtering and persisted-state constraints before reporting a regression. A demonstrated trace, a test and an observed reproduction are distinct evidence levels.
 
-Reconcile overlapping causes, challenge candidate findings and keep material doubts visible. Follow [severity](../core/protocols/severity.md), [classification](../core/protocols/finding-classification.md) and the [report template](../core/templates/review.md). A finding includes a stable anchor, location and the four parts in [the finding template](../core/templates/finding.md). Use badges below the heading and plain text where external images are inappropriate. No private values belong in image URLs. The verdict is a local recommendation.
+Reconcile overlapping causes, challenge candidate findings and keep material doubts visible. Follow [severity](../core/protocols/severity.md), [classification](../core/protocols/finding-classification.md) and the [report template](../core/templates/review.md). A finding includes a stable anchor, location and the four parts in [the finding template](../core/templates/finding.md). Markdown findings include badges in each table row and a separate action, risk and evidence badge line below each heading. Incremental reviews add a status badge. Keep the image syntax when working offline. Use text labels only for a plain-text request or a destination that prohibits external images. No private values belong in image URLs. The verdict is a local recommendation.
 
 ## Recheck a branch
 

@@ -1,6 +1,8 @@
-# [P1] Observable failure
+### [P1] Observable failure
 
-Below the title, show action, risk and evidence badges. Follow with a direct link to the changed line. Use a plain label fallback when images are unavailable. Apply `protocols/finding-classification.md`.
+![Request Change](https://img.shields.io/badge/Request%20Change-DC2626?style=flat-square) ![High Risk](https://img.shields.io/badge/High%20Risk-B91C1C?style=flat-square) ![Traced](https://img.shields.io/badge/Traced-0369A1?style=flat-square)
+
+Link to the changed line here. Replace the example title and badges using `protocols/finding-classification.md` and `protocols/review-reporting.md`. Keep the badge line below the heading.
 
 **Problem** — State the broken contract, actor and trigger.
 

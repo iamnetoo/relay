@@ -119,7 +119,7 @@ The [writer protocol](core/protocols/writer.md) applies to code, tests, prototyp
 
 The default review is adaptive and read-only. Relay selects coverage from actual risks. A Generalist Reviewer traces end-to-end behavior. A Compatibility Reviewer checks consumers, migrations and rollback. Additional reviewers can be composed for specific failure modes. Quick, standard, deep and focused reviews let you change the scope.
 
-The [review template](core/templates/review.md) uses a linked findings table with severity, action and evidence. Each finding has a severity-prefixed heading, badges underneath it, a code location and four parts.
+The [review template](core/templates/review.md) uses Markdown badges in the linked findings table and below each severity-prefixed heading. The markup stays in the report even when generated offline. Seeing the images depends on the Markdown viewer and its network policy. Each finding includes a code location and four parts.
 
 - **Problem** identifies the broken contract and reachable trigger.
 - **Impact** states who is affected and what changes for them.
