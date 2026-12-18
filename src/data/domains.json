@@ -1,0 +1,34 @@
+[
+  [
+    "payments",
+    "\\b(payments?|pagamentos?|transfers?|transferencias?|transferir|ledger|refund\\w*|reembols\\w*|saldo\\w*|debit\\w*|credit\\w*|currency|invoice\\w*)\\b"
+  ],
+  [
+    "access",
+    "\\b(auth\\w*|autoriza\\w*|tenants?|roles?|permiss\\w*|credentials?|security|seguranca)\\b"
+  ],
+  [
+    "distributed",
+    "\\b(distribut\\w*|distribuid\\w*|consensus|replica\\w*|quorum|eventual consistency|saga|deadlock)\\b"
+  ],
+  [
+    "concurrency",
+    "\\b(concurr\\w*|concorr\\w*|parallel|workers?|queues?|filas?|retries|retry|idempoten\\w*|atomic\\w*|races?)\\b"
+  ],
+  [
+    "persistence",
+    "\\b(crud|transactions?|transacoes|database|persist\\w*|rollback|migrat\\w*|sql)\\b"
+  ],
+  [
+    "parsing",
+    "\\b(pars\\w*|decod\\w*|deserializ\\w*|protocol|serializ\\w*|untrusted|codec|binary)\\b"
+  ],
+  [
+    "computation",
+    "\\b(sort\\w*|algorithm\\w*|algoritm\\w*|round\\w*|aggregat\\w*|calcul\\w*|constraints?|intervals?|scheduler|solver|overflow|invariants?|invariantes?)\\b"
+  ],
+  [
+    "interface",
+    "\\b(ui|layout|styles?|css|scss|color|colour|button|botao|tailwind|html|tsx|jsx)\\b"
+  ]
+]

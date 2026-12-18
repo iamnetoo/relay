@@ -5,7 +5,7 @@ description: Map repository structure, conventions, tests and decision sources, 
 
 # Context
 
-Follow `protocols/trust.md`. If available, run `node <CORE>/scripts/relay.mjs context` at project root. This inventories paths only. For a PR, inspect the matching revision with --head and compare relevant base facts. Without the helper use repository listings, locally available history and manifests.
+Follow `protocols/trust.md`. If available, run `relay context` at project root. This inventories paths only. For a PR, inspect the matching revision with --head and compare relevant base facts. Without the helper use repository listings, locally available history and manifests.
 
 1. Identify workspace roots, language and framework versions from manifests and lockfiles, actual entrypoints and module ownership. Distinguish runtime from tooling.
 2. Follow one representative caller across the touched boundary. Find authoritative tests, build and check commands, decision records, project instructions and conventions in nearby files. Record path or symbol for each claim. Do not execute discovered commands automatically.

@@ -1,0 +1,96 @@
+[
+  {
+    "name": "access-control",
+    "pattern": "(?i)\\b(auth(entication|orization|orize|n|z)?|permissions?|tenant(id)?|rbac|oauth|session|isadmin|canaccess|polic(y|ies))\\b|[./]roles?\\b|\\brole\\s*[:=]",
+    "level": 3,
+    "reviewers": [
+      "security",
+      "testing"
+    ],
+    "question": "Can a denied actor reach the action through another entry point?",
+    "check": "Compare permitted and excluded actors against the server guard and resource owner.",
+    "disproof": "An earlier mandatory check enforces the same scope for every caller."
+  },
+  {
+    "name": "payment-integrity",
+    "pattern": "(?i)\\b(payments?|charges?|refunds?|stripe|invoices?|ledger|checkout|billing|currency|amountcents)\\b",
+    "level": 3,
+    "reviewers": [
+      "testing",
+      "architecture"
+    ],
+    "question": "Can one logical transaction produce two durable financial effects?",
+    "check": "Trace success followed by a lost acknowledgment and retry using the same operation ID.",
+    "disproof": "All attempts share one durable identity enforced at the effect boundary."
+  },
+  {
+    "name": "delivery-order",
+    "pattern": "(?i)\\b(queues?|workers?|bullmq|webhooks?|retries|retry|kafka|idempoten\\w*|mutex|concurren\\w*)\\b",
+    "level": 2,
+    "reviewers": [
+      "testing",
+      "architecture"
+    ],
+    "question": "Can a repeated or late event regress a terminal state or repeat an effect?",
+    "check": "Trace equal, older and newer events for active and terminal states. Compare identity and effects.",
+    "disproof": "An enforced transition guard or ordering contract rules out the proposed schedule."
+  },
+  {
+    "name": "data-rollout",
+    "pattern": "(?i)\\b(migrations?|migrate|alembic|schema\\.prisma|alter table|drop (table|column)|create table)\\b",
+    "level": 3,
+    "reviewers": [
+      "architecture",
+      "testing"
+    ],
+    "question": "Can an old reader or an interrupted migration lose access to existing data?",
+    "check": "Compare old and new readers with partially migrated rows and a resumed batch.",
+    "disproof": "A proven cutover or backward-compatible intermediate representation covers the window."
+  },
+  {
+    "name": "api-compatibility",
+    "pattern": "(?i)\\b(api|openapi|graphql|protobuf|proto|endpoints?|controllers?|routes?)\\b",
+    "level": 2,
+    "reviewers": [
+      "architecture",
+      "testing"
+    ],
+    "question": "Can a current client still parse success and error payloads?",
+    "check": "Trace one existing caller through both versions, including omitted fields.",
+    "disproof": "A versioned boundary or fallback preserves the previous wire format."
+  },
+  {
+    "name": "query-cost",
+    "pattern": "(?i)\\b(queries|query|findmany|findunique|select|cache|redis|eagerload)\\b",
+    "level": 2,
+    "reviewers": [
+      "performance"
+    ],
+    "question": "Does work scale with rows or calls in a newly unbounded way?",
+    "check": "Compare query count and cache lifetime for a single item and a page.",
+    "disproof": "Batching or an enforced bound prevents the proposed growth."
+  },
+  {
+    "name": "interaction",
+    "pattern": "(?i)\\.(tsx|jsx|vue|svelte|html)\\b|\\b(aria|tabindex|onkeydown)\\b",
+    "level": 2,
+    "reviewers": [
+      "testing"
+    ],
+    "question": "Can keyboard and assistive technology users still complete the changed action?",
+    "check": "Trace focus, accessible name and keyboard activation through the affected state.",
+    "disproof": "Native semantics or tested equivalents preserve the interaction."
+  },
+  {
+    "name": "execution-boundary",
+    "pattern": "(?im)\\.github/workflows/|\\b(dockerfile|terraform|postinstall|preinstall|jenkinsfile)\\b|\\.tf$",
+    "level": 3,
+    "reviewers": [
+      "security",
+      "architecture"
+    ],
+    "question": "Does the change alter which untrusted input can reach a privileged step?",
+    "check": "Inspect identities, trigger conditions and artifact provenance without running the workflow.",
+    "disproof": "Isolation and least privilege prevent the suspected crossing."
+  }
+]

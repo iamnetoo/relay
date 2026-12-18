@@ -2,7 +2,7 @@
 
 Apply this protocol whenever an authorized task produces code, including tests, scripts, migrations and disposable prototypes. Use it even for a small edit or a quick pass. Skip read-only work and tasks with no code changes. This inspection grants no additional write access.
 
-For isolated delivery the operator starts `scripts/relay.mjs run` before implementation. Its parent process owns the private baseline, reviewer, tests and final patch. Work exclusively in the supplied task directory. Never start a nested run, change the verifier, or claim runtime approval from a Markdown check.
+For isolated delivery the operator starts `relay run` before implementation. Its parent process owns the private baseline, reviewer, tests and final patch. Work exclusively in the supplied task directory. Never start a nested run, change the verifier, or claim runtime approval from a Markdown check.
 
 ## Native chat hooks
 

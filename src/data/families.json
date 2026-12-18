@@ -1,0 +1,34 @@
+[
+  [
+    "(?i)interval|window|overlap|calendar|janela|intervalo",
+    "Intervals: nested, touching, clipped, unordered, simultaneous endpoints. Prove each independently overlapping source stays effective until the last ends."
+  ],
+  [
+    "(?i)amount|sum|aggregat|inventory|capacity|balance|total|group|saldo|capacidade",
+    "Aggregation: missing or duplicated contribution, partial versus full, one extreme legal item versus many smaller ones crossing the same limit. Isolate each effect from other exclusions."
+  ],
+  [
+    "(?i)snapshot|cursor|page|pagination|pagin",
+    "Pagination: frozen view versus live data, absent anchor, resume strictly within ties, exact end and one more."
+  ],
+  [
+    "(?i)order|sort|priority|rank|determin|ordem|tie\\b",
+    "Order: permute inputs, separate each tie breaker, distinguish lexical and numeric order."
+  ],
+  [
+    "(?i)retry|repeat|state|event|refund|revers|transition|estado|evento|repet",
+    "State: trace rejected, repeated and conflicting operations through later successes and reversals. Assert final effects and error precedence."
+  ],
+  [
+    "(?i)concurr|async|parallel|worker|race|concorr",
+    "Concurrency: lost update, stale read, duplicate delivery and reversed completion order."
+  ],
+  [
+    "(?i)dependenc|cycle|graph|solver|dependên",
+    "Dependencies: repeated constraints, shared nodes, legal and impossible cycles, branch rollback, global versus greedy choices and independent tie breakers."
+  ],
+  [
+    "(?i)auth|tenant|owner|permission|isolation|isolamento|permiss",
+    "Access: same identity across boundaries, denied operation without side effects, legitimate neighbor."
+  ]
+]
