@@ -1,0 +1,17 @@
+{
+  "name": "relay-tools",
+  "owner": {
+    "name": "Relay"
+  },
+  "plugins": [
+    {
+      "name": "relay",
+      "source": "./core",
+      "version": "0.4.0",
+      "description": "Review changes, plan and implement features, and challenge tests with evidence from the project."
+    }
+  ],
+  "metadata": {
+    "description": "Relay engineering workflows for Claude Code."
+  }
+}

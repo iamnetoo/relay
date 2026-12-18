@@ -1,0 +1,19 @@
+{
+  "name": "relay",
+  "version": "0.4.0",
+  "description": "Review changes, plan and implement features, and challenge tests with evidence from the project.",
+  "author": {
+    "name": "Relay"
+  },
+  "homepage": "https://github.com/iamnetoo/relay",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Relay",
+    "shortDescription": "Review diffs and verify changes in context.",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "$relay:relay review my local changes against HEAD.",
+      "$relay:relay plan a change and identify the tests it needs."
+    ]
+  }
+}

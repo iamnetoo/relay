@@ -4,3 +4,11 @@ node_modules/
 .DS_Store
 
 /target/
+
+# Legacy Relay executables and release checksums
+/relay
+/relay-version
+/relay-aarch64-apple-darwin*
+/relay-x86_64-apple-darwin*
+/relay-aarch64-unknown-linux-gnu*
+/relay-x86_64-unknown-linux-gnu*

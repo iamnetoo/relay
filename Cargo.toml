@@ -1,35 +1,26 @@
 [package]
-name = "relay-engineering"
-version = "0.3.0"
+name = "relay-evals"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.90"
 publish = false
-default-run = "relay"
+autobins = false
+autotests = false
+build = false
 
-[[bin]]
-name = "relay"
-path = "src/main.rs"
+[[test]]
+name = "plugins"
+path = "tests/plugins.rs"
 
-[dependencies]
+[[test]]
+name = "offline"
+path = "evals/src/mod.rs"
+
+[dev-dependencies]
 anyhow = "1"
 boa_engine = { version = "0.20.0", default-features = false }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
-tempfile = "3"
-unicode-normalization = "0.1"
-uuid = { version = "1", features = ["v4"] }
 walkdir = "2"
-
-[target.'cfg(unix)'.dependencies]
-libc = "0.2"
-
-[profile.release]
-strip = true
-lto = "thin"
-
-[[test]]
-name = "client"
-path = "tests/client.rs"
-harness = false

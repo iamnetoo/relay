@@ -1,0 +1,13 @@
+{
+  "name": "relay-tools",
+  "owner": {
+    "name": "Relay"
+  },
+  "plugins": [
+    {
+      "name": "relay",
+      "source": "./core",
+      "description": "Review changes, plan and implement features, and challenge tests with evidence from the project."
+    }
+  ]
+}

@@ -1,6 +1,0 @@
-{
-  "entry": ".claude/skills/relay/SKILL.md",
-  "hooks": ".claude/settings.json",
-  "agents": ".claude/agents",
-  "format": "markdown"
-}

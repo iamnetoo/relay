@@ -1,0 +1,9 @@
+{
+  "name": "relay",
+  "version": "0.4.0",
+  "description": "Review changes, plan and implement features, and challenge tests with evidence from the project.",
+  "author": {
+    "name": "Relay"
+  },
+  "homepage": "https://github.com/iamnetoo/relay"
+}
