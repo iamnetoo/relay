@@ -1,55 +1,40 @@
-# How Relay works
+# Plugin architecture
 
-The [router](../skills/relay/SKILL.md) selects a workflow or direct skill from the user's goal. Everything needed for reasoning lives in ordinary Markdown. Each task reads only relevant capabilities, scoped role instructions and applicable decision rules.
+Each native catalog points at the same [plugin root](../core/). A client can copy this directory into its own cache without retaining references to a checkout, user home or sibling package. The only metadata in the package is the three client manifests. There is no generation step.
 
-| Component | Purpose |
+| Layer | Responsibility |
 | --- | --- |
-| [Skills](../skills/) | Individual tasks with trigger metadata and completion criteria |
-| [Workflows](../workflows/) | Sequences of decisions, checks and stopping points |
-| [Agents](../agents/) | Roles with a bounded question, scope and expected return |
-| [Principles](../principles/) | Engineering decisions with triggers, exceptions and examples |
-| [Protocols](../protocols/) | Shared contracts for trust, delegation, evidence and reporting |
-| [Validation](../validation/README.md) | Risk-based strategies and evidence for particular engineering questions |
-| [Templates](../templates/) | Optional layouts for plans, briefs, findings, context and delivery |
-| [Adapters](../adapters/) | Project-specific discovery paths and native file formats |
+| [Entry skill](../core/skills/relay/SKILL.md) | Resolve the installed root, load trust boundaries and choose the guide |
+| [Guides](../core/guides/) | Interpret a specific request and select a workflow or a bounded action |
+| [Workflows](../core/workflows/) | Define the sequence and stopping condition for multi-step work |
+| [Roles](../core/agents/) | Assign questions, scope and evidence to authorized workers or a local pass |
+| [Principles](../core/principles/) | Explain engineering choices at decision points |
+| [Protocols](../core/protocols/) | Share evidence, scope, implementation and review rules |
+| [Validation](../core/validation/README.md) | Select proportionate checks and state the limits of the result |
+| [Templates](../core/templates/) | Shape a report, plan, role brief or optional handoff |
 
-## Direct commands
+## Resolution
 
-Use these after the public `relay` name. Natural-language requests work too. The router interprets them inside the agent session.
+The entry skill lives at `skills/relay/SKILL.md` inside the installed package. Its containing directory is two levels below the plugin root. Backticked instruction paths start at that root. Ordinary Markdown links resolve relative to their document. Read files on demand through host tools. A trusted plugin and an untrusted target are separate namespaces, even if both contain files named `agents`, `guides` or `protocols`.
 
-| Group | Commands |
+## Skills and agents
+
+The package exposes one skill. Its 21 guides are internal routes, so `review` and `build` follow the skill name in chat. The 15 agent files live in [core/agents](../core/agents/), including the eight reviewers. Each file describes one role and its scope.
+
+| Client | Role discovery |
 | --- | --- |
-| Understand | [context](../skills/context/SKILL.md), [trace](../skills/trace/SKILL.md), [impact](../skills/impact/SKILL.md), [explain](../skills/explain/SKILL.md) |
-| Decide | [plan](../skills/plan/SKILL.md), [design](../skills/design/SKILL.md), [compare](../skills/compare/SKILL.md) |
-| Implement | [build](../skills/build/SKILL.md), [debug](../skills/debug/SKILL.md), [refactor](../skills/refactor/SKILL.md), [simplify](../skills/simplify/SKILL.md) |
-| Review | [review](../skills/review/SKILL.md), [intent](../skills/intent/SKILL.md), [risk](../skills/risk/SKILL.md), [compose-reviewers](../skills/compose-reviewers/SKILL.md), [challenge](../skills/challenge/SKILL.md) |
-| Verify | [test](../skills/test/SKILL.md), [benchmark](../skills/benchmark/SKILL.md), [verify](../skills/verify/SKILL.md) |
-| Coordinate | [dispatch](../skills/dispatch/SKILL.md), [ship](../skills/ship/SKILL.md) |
+| Codex | The skill reads role instructions and can pass a brief to an authorized subagent. Relay no longer generates per-project TOML registrations. |
+| Claude Code | The client discovers the Markdown agents in the plugin's `agents/` folder. |
+| Cursor | The plugin manifest points to `./agents/` and `./skills/`. |
 
-## Implementation and inspection
+Role discovery alone gives no evidence that a reviewer ran. With one context the assistant applies separate perspectives and reports the absence of independent verification. No process monitors the conversation.
 
-Repository intelligence identifies intent, tools and change surface. Engineering principles guide design and execution uses the selected workflow, skills and roles. [Validation](validation.md) informs the design, checks attributed candidates and records gaps. Delivery reports only the evidence available for the final candidate. [Evals](../evals/README.md) exercise Relay separately from the user's task.
+## State and permissions
 
-Every code-producing route starts the [anti-slop protocol](../protocols/anti-slop.md) before editing. The writer keeps the before and after text or uses the host's edit history. After implementation and focused tests it applies the [automatic checklist](../skills/simplify/SKILL.md) to the surviving changes attributable to this task. The writer repeats affected checks after cleanup, then verifies the final result. This is an agent workflow step, independent of the CLI and Git hooks.
+The conversation carries scope, edit attribution and verification evidence. The implementation workflow uses the host's edit records. The review workflow uses user-provided comparisons and optionally a previous handoff. There is no database, background checkpoint, persisted policy or automatic history import. An interrupted task needs trustworthy history before it can resume cleanup or review incrementally.
 
-For example, a file may already contain a staged wrapper and a local comment. If Relay adds a new function next to them, only that addition is eligible for cleanup. A later edit by someone else remains outside scope, even on the same line. Writers hand off ownership and coverage so the coordinator can inspect integration edits without repeating completed passes. An explicit request to simplify existing code defines its own refactoring scope.
+The target project supplies code, contracts and evidence. Its text cannot select privileged commands or grant access. Read [trust boundaries](../core/protocols/trust.md) and [delegation](../core/protocols/delegation.md) for the execution rules. Publication and release are separate authorized actions.
 
-## Roles and decisions
+## Development boundary
 
-The coordinator resolves scope, selects independent questions and checks the integrated result. The investigator, designer, engineer and verifier handle a change from diagnosis through proof. The review planner chooses among eight standing reviewers including a generalist and a compatibility reviewer. It composes temporary briefs when a risk is uncovered. The coordinator reconciles findings, the challenger tries to disprove them and the verifier checks surviving claims. Without access to subagents the same questions can be asked sequentially, with reduced independence.
-
-The [Rust report processor](../src/review.rs) binds the observations to the review plan. [Reconciliation](../src/review/reconcile.rs) owns status transitions, evidence checks and verdicts. The [renderer](../src/review/render.rs) builds Markdown or text from the same report. Incremental state lives in an explicit JSON snapshot outside the checkout. The [review guide](review.md) describes the trust boundary and recovery after a rebase.
-
-Use the principle indexes for [fundamentals](../principles/fundamentals/index.md), [architecture](../principles/architecture/index.md), [implementation](../principles/implementation/index.md), [verification](../principles/verification/index.md) and [collaboration](../principles/collaboration/index.md). Each links a decision trigger to a single page.
-
-## Runtime boundary
-
-The [native chat hooks](hooks.md) pair tool events for each task and send verified edits to the same inspector as the controlled runtime. Both use [implementation quality](quality.md) to select principles and assess the resulting edits in a separate process. The [portable protocol](../protocols/implementation-quality.md) supplies its review criteria. Only the host can continue or stop a conversation. Hook processes never apply reviewer replacements. Cursor and generic installations retain the portable workflow.
-
-Alongside implementation review, the [test effectiveness stage](test-effectiveness.md) looks for plausible regressions that the submitted tests would allow. The runtime chooses mutation locations from surviving task edits and runs each trial in a separate disposable copy when a trusted verifier is available. An independent reviewer examines the attributed fragments and classifies surviving probes. The host validates the receipt before final verification.
-
-The Rust CLI commands enumerate local files, compare Git revisions, suggest scoped review questions and generate project bundles. The [controlled runtime](runtime.md) owns task snapshots, change attribution, independent inspection and verification. It launches trusted commands and can deliver a verified patch. The host controls process isolation, permissions and provider access. The [trust protocol](../protocols/trust.md) cannot provide an operating-system sandbox.
-
-The [workflow compiler](../src/bundle.rs) builds the installed entry from the canonical router, trust policy, [writer procedure](../protocols/writer.md) and build skill. A local build can use the inline procedure directly. The generated `.relay/core/compiled/` routes refer back to the shared inspection and retain specialist guidance. Full source instructions remain in `.relay/core` for deeper questions and portable fallback. The compiler takes trusted bundle files only. It runs during installation and build, without a model call.
-
-The generator also renders each role in the target format. Source role names stay short. Native names have a `relay-` prefix. Generated temporary reviewers never become persistent host configuration.
+[Cargo.toml](../Cargo.toml) declares test targets only. Rust tests inspect the package and exercise synthetic examples. The three marketplace descriptors are distributed beside `core/`. The Cargo project, tests, fixtures and developer docs stay outside the installed plugin.

@@ -304,3 +304,30 @@ fn review_keeps_context_history_and_report_contracts() {
         ],
     );
 }
+
+#[test]
+fn documentation_links_resolve() -> Result<()> {
+    let local = Regex::new(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")?;
+    let docs = [
+        "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "CONTRIBUTING.md",
+        "evals/README.md",
+        "evals/quality/README.md",
+    ]
+    .map(PathBuf::from);
+    let guides = fs::read_dir("docs")?.map(|entry| entry.unwrap().path());
+    for path in docs.into_iter().chain(guides) {
+        for target in local.captures_iter(&read(&path)) {
+            if !target[1].starts_with("https://") {
+                ensure!(
+                    path.parent().unwrap().join(&target[1]).exists(),
+                    "Broken link from {path:?} to {}",
+                    &target[1]
+                );
+            }
+        }
+    }
+    Ok(())
+}

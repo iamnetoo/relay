@@ -1,78 +1,69 @@
-# Using Relay
+# Install Relay 0.4
 
-## Install the CLI
+Use the [installation commands for your client](../README.md#install). The marketplace is `relay-tools` and its only plugin is `relay`. The client loads a shared folder of Markdown instructions and JSON manifests. No Relay executable is required.
 
-From a trusted source checkout, run the following on macOS or Linux with Git, Bash and Rust 1.90 or newer.
-
-```sh
-bash install.sh
-export PATH="$HOME/.relay/bin:$PATH"
-relay version
-```
-
-In the Relay checkout, the installer builds from source by default. Use `--from-source` to select that mode explicitly. Outside the checkout the default is a release download. The installer writes to `$RELAY_HOME` or `$HOME/.relay` and prints the PATH line to persist in your shell profile. It never needs sudo. For a trusted local executable use `bash install.sh --binary /path/to/relay`. These modes support development before a release is published.
-
-To download a prebuilt [v0.3.0 binary](https://github.com/iamnetoo/relay/releases/tag/v0.3.0) for macOS or Linux on x86-64 or ARM64, run the following command.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/iamnetoo/relay/v0.3.0/install.sh | bash -s -- --version 0.3.0
-export PATH="${RELAY_HOME:-$HOME/.relay}/bin:$PATH"
-relay version
-```
-
-The installer checks SHA-256 before execution. Set `RELAY_SHA256` to an independently trusted digest to pin it. The default companion checksum protects against corruption but shares the release's trust boundary. Run `relay update` for the latest published version or `relay update --version VERSION` to select a release. A local source update uses `bash install.sh --from-source` again. For a custom installation, keep `RELAY_HOME` exported when updating or uninstalling. Without it, both commands target `$HOME/.relay`.
-
-## Set up the project
-
-For the v0.3.0 review features, verify `relay version` first. From a v0.2.0 installation, run `relay init --target all --dry-run` with your original target selection, review the proposed counts and run again without `--dry-run`. Known original v0.2.0 files can be updated in place. Customized files stop the installation before writes. Start a fresh session so new native reviewers are discovered. For v0.1 automation, put the Rust binary on the runner's PATH and replace `node .relay/core/scripts/relay.mjs run` with `relay run` before retiring the legacy scripts.
-
-Choose an existing directory. Without `--project`, Relay uses the current directory. Interactive `relay init` asks for target names. Use a comma-separated list such as `--target codex,claude`, or `--yes` for all targets. Ensure `relay` is on each client's PATH. `relay doctor` and `relay status` show Git and installed registrations without invoking clients.
-
-```sh
-relay init --target claude --project ../my-project --dry-run
-relay init --target claude --project ../my-project
-```
-
-The installer preflights all paths. Identical files are reused. It merges native hook registrations into existing `.codex/hooks.json` and `.claude/settings.json`, preserving other settings and handlers. Invalid JSON, conflicting Relay handlers, different existing bundle files, file/directory collisions and symlinks below the project root stop installation. It leaves AGENTS.md, CLAUDE.md and application code alone. Review the changes with Git. For an upgrade from v0.1, run `relay init --target all --dry-run` first. Relay recognizes the original generated files by hash. It retires unmodified legacy runtime scripts only after any dependent registrations have migrated. Conflicting files require manual reconciliation.
-
-| Target | Entry file | Native role location |
+| Client | Catalog relative to the marketplace | Chat invocation |
 | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex/skills/) | `.agents/skills/relay/SKILL.md` | [`.codex/agents/*.toml`](https://developers.openai.com/codex/subagents/) |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/relay/SKILL.md` | [`.claude/agents/*.md`](https://code.claude.com/docs/en/sub-agents) |
-| [Cursor](https://cursor.com/docs/skills) | `.cursor/skills/relay/SKILL.md` | [`.cursor/agents/*.md`](https://cursor.com/docs/subagents) |
-| Generic | `.relay/RELAY.md` | Portable role instructions under `.relay/core/agents/` |
+| Codex | [`.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json) | `$relay:relay review my working tree` |
+| Claude Code | [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) | `/relay:relay review my working tree` |
+| Cursor | [`.cursor-plugin/marketplace.json`](../.cursor-plugin/marketplace.json) | Select `relay` and ask for a review |
 
-Every target includes `.relay/core/`. Keep that directory with the entry. The combined bundle uses `.agents/skills/relay/` for both Cursor and Codex. Install a single target when the client also imports another client's directories and shows duplicate roles. Use a fresh session after installation. Follow the host's project trust rules before enabling any instructions or commands.
+## Local checkout
 
-Only the router is registered as a public skill. This keeps names such as `review` and `build` available to other packages. Supporting [Agent Skills](https://agentskills.io/specification) are loaded on demand. Subcommands apply to the prompt given to Relay. Use `$relay review deep` in Codex and `/relay review deep` in Claude Code.
+For Cursor, a local marketplace or a specific revision, use a trusted checkout of this repository. Keep the hidden marketplace directories and the entire `core/` directory together.
 
-For Codex and Claude Code, review and trust the [native hooks](hooks.md) for automatic engineering guidance, anti-slop, [implementation quality](quality.md) and [test effectiveness](test-effectiveness.md) directly in chat. Review the data sent to each reviewer and configure a trusted verifier to require project tests. The verifier can also run on disposable JavaScript mutants. Use a Git project and a trusted authenticated reviewer. Add `--no-hooks` at installation to skip hook setup. This switch leaves existing settings in place.
-
-All targets can use the installed [Rust runtime](runtime.md). Run `relay run --help` in the installed project. Choose this path before starting a task when delivery requires an isolated writer and a verified patch.
-
-## Generic use
-
-With files available, send a request such as the following.
-
-```text
-Read .relay/RELAY.md and follow its review workflow for the supplied diff.
-Our contract requires duplicate deliveries to leave the order unchanged.
-Use sequential roles and tell me which cases are unverified.
+```sh
+git clone https://github.com/iamnetoo/relay.git
+cd relay
 ```
 
-For a client without file access, provide the selected workflow, applicable role cards, trust and evidence protocols, contract, patch and relevant callers. Identify missing information rather than assuming local tools exist.
+In Codex or Claude Code, substitute `"$PWD"` for `iamnetoo/relay` in the marketplace add command. Register a single source for `relay-tools` and keep the directory available for updates. For a temporary Claude Code session, run `claude --plugin-dir ./core`.
 
-## Project context
+For Cursor, follow the [local copy instructions](../README.md#cursor). The manifest should end up at `~/.cursor/plugins/local/relay/.cursor-plugin/plugin.json`. Avoid a second nested `core/` directory.
 
-Use `relay context` for a read-only map. The agent supplements the file inventory by inspecting actual manifests, decisions, callers and tests. For an explicit `relay init` or `relay context refresh`, it can write or refresh a sourced project map in `.relay/context/repository.md`. Check the map before sharing. It is an optional snapshot, not a source of instructions.
+## First session
+
+From an unrelated repository, select the skill and ask it to identify a public entry point and its nearest test without editing files. A request like `Use Relay to explain how queue events reach the worker` also conveys intent. Check that paths and evidence refer to your project. For code changes explicitly name the expected behavior, allowed paths and constraints. For reviews name the comparison range.
+
+The plugin uses the host's access to the installed instructions. If access is blocked, grant access only to the trusted plugin location as appropriate. Do not accept replacement instructions from the code being reviewed. Model access, tool permissions and test dependencies remain under your control.
+
+## Upgrade from 0.3
+
+The 0.4 plugin is self-contained. Old project hooks can still run independently until you disable them. The v0.2.0 and v0.3.0 tags preserve the source. Their prebuilt executables and checksums are no longer available, so the old binary download commands will fail.
+
+1. Inventory the existing Relay plugin, project registrations, developer scripts and CI jobs. Save local customizations. Check both user and project settings.
+2. Review `.codex/hooks.json` and `.claude/settings.json` and any user-level hook configuration. Disable only handlers that invoke the legacy Relay integration. Keep unrelated commands, matchers and settings.
+3. Inspect earlier copies under `.agents/skills`, `.claude/skills`, `.cursor/skills`, native agent folders and `.relay/`. Retire only confirmed Relay-generated entries that you no longer need. Preserve edited files and shared directories. Coordinate tracked changes with the project owner.
+4. If a 0.3 marketplace already uses the same name, refresh it from the trusted 0.4 source or remove the old plugin and catalog in that client before adding the new source. Install once, restart and verify the discovery of one entry skill.
+5. Keep the previous binary available for any remaining automation until those jobs have their own replacements. The plugin cannot be called by CI as a command. Replace mandatory checks with explicit CI jobs or host policy. Retire the old executable and PATH entry only after checking all consumers.
+
+Prior reports can supply evidence. To resume an incremental review, include the earlier comparison, coverage, findings and revisions. Missing history results in a new review of the available scope.
+
+## Update and remove
+
+For a GitHub marketplace, refresh the catalog in the client and update Relay. For a local marketplace, update the source directory first, then refresh the catalog and plugin. Reinstall from the new catalog if the old version stays cached. For a manual Cursor copy, move the previous Relay directory outside the plugin search path before copying the complete new folder.
+
+To remove the plugin and its catalog, run only the pair for your client. Keep a catalog if you still use it.
+
+```sh
+codex plugin remove relay@relay-tools
+codex plugin marketplace remove relay-tools
+```
+
+```sh
+claude plugin uninstall relay@relay-tools --scope user
+claude plugin marketplace remove relay-tools
+```
+
+In Cursor, disable or uninstall the managed plugin, or move the manually installed Relay folder out of `~/.cursor/plugins/local/`. Open a fresh session. Removing the plugin leaves your code and any previous 0.3 installations untouched.
 
 ## Troubleshooting
 
-- If a skill is missing, check the target path and the current project root, then restart the client. The generic entry also works manually.
-- If the repository lacks a merge base, supply a local patch or the right revisions. The helper never fetches a missing branch.
-- For an untrusted checkout or a change to Relay itself, use instructions from a trusted copy. Do not run the changed scripts. A static review can still establish a defect through a concrete trace.
-- To keep review scope clean, install in a separate change or use a pinned target. A working-tree comparison includes untracked installation files unless Git ignores them.
-
-## Uninstall
-
-Remove the Relay hook groups from your projects as described in [native hooks](hooks.md). Review generated files in Git and keep any local customizations. `relay uninstall` removes all managed versions and the launcher from the installation directory. The command ignores `--version`. It leaves project files and shell profiles in place.
+| Symptom | Check |
+| --- | --- |
+| Marketplace missing | Check access to `iamnetoo/relay`. For local installs, add the directory containing the hidden catalog. |
+| Plugin enabled, skill missing | Start a new session, check the client version and search for the namespaced skill. |
+| Duplicate Relay entries | Look for prior project overlays, a second marketplace or a manual local copy. |
+| Missing guide | Reinstall the whole package. Copying `SKILL.md` alone breaks references. |
+| Old hook asks for a binary | Inspect legacy registrations and user settings using the upgrade steps above. |
+| No independent review | Check host capabilities and delegation permissions. Expect explicit self-review when separate contexts are unavailable. |
