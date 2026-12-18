@@ -1,0 +1,12 @@
+---
+name: benchmark
+description: Evaluate a performance claim with comparable workloads, baseline measurements and reproducible results.
+---
+
+# Benchmark
+
+Use `principles/verification/measure-before-optimizing.md`. Pin the input, target, baseline, environment, relevant build flags and warm-up. Confirm both paths finish the same work with equivalent outputs and no hidden errors. Alternate run order and report sample count, median, spread, units and major confounders.
+
+If writing a harness, apply `protocols/anti-slop.md` from the first edit and inspect the harness before collecting final measurements.
+
+Separate end-to-end latency from a microbenchmark. Tie a delta to the limiting resource. Return inconclusive if the difference is within noise or conditions differ materially. Never infer a speedup from code shape alone.
