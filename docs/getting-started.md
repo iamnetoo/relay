@@ -12,9 +12,19 @@ relay version
 
 In the Relay checkout, the installer builds from source by default. Use `--from-source` to select that mode explicitly. Outside the checkout the default is a release download. The installer writes to `$RELAY_HOME` or `$HOME/.relay` and prints the PATH line to persist in your shell profile. It never needs sudo. For a trusted local executable use `bash install.sh --binary /path/to/relay`. These modes support development before a release is published.
 
-When the matching GitHub release assets are available, `bash install.sh --version 0.2.0` downloads a prebuilt binary for macOS or Linux on x86-64 or ARM64. The installer checks SHA-256 before execution. Set `RELAY_SHA256` to an independently trusted digest to pin it. The default companion checksum protects against corruption but shares the release's trust boundary. Run `relay update` for the latest published version or `relay update --version VERSION` to select a release. A local source update uses `bash install.sh --from-source` again.
+To download a prebuilt [v0.3.0 binary](https://github.com/iamnetoo/relay/releases/tag/v0.3.0) for macOS or Linux on x86-64 or ARM64, run the following command.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/iamnetoo/relay/v0.3.0/install.sh | bash -s -- --version 0.3.0
+export PATH="${RELAY_HOME:-$HOME/.relay}/bin:$PATH"
+relay version
+```
+
+The installer checks SHA-256 before execution. Set `RELAY_SHA256` to an independently trusted digest to pin it. The default companion checksum protects against corruption but shares the release's trust boundary. Run `relay update` for the latest published version or `relay update --version VERSION` to select a release. A local source update uses `bash install.sh --from-source` again. For a custom installation, keep `RELAY_HOME` exported when updating or uninstalling. Without it, both commands target `$HOME/.relay`.
 
 ## Set up the project
+
+For the v0.3.0 review features, verify `relay version` first. From a v0.2.0 installation, run `relay init --target all --dry-run` with your original target selection, review the proposed counts and run again without `--dry-run`. Known original v0.2.0 files can be updated in place. Customized files stop the installation before writes. Start a fresh session so new native reviewers are discovered. For v0.1 automation, put the Rust binary on the runner's PATH and replace `node .relay/core/scripts/relay.mjs run` with `relay run` before retiring the legacy scripts.
 
 Choose an existing directory. Without `--project`, Relay uses the current directory. Interactive `relay init` asks for target names. Use a comma-separated list such as `--target codex,claude`, or `--yes` for all targets. Ensure `relay` is on each client's PATH. `relay doctor` and `relay status` show Git and installed registrations without invoking clients.
 
@@ -65,4 +75,4 @@ Use `relay context` for a read-only map. The agent supplements the file inventor
 
 ## Uninstall
 
-Remove the Relay hook groups from your projects as described in [native hooks](hooks.md). Review generated files in Git and keep any local customizations. `relay uninstall` removes managed versions and the launcher from the installation directory. It leaves project files and shell profiles in place.
+Remove the Relay hook groups from your projects as described in [native hooks](hooks.md). Review generated files in Git and keep any local customizations. `relay uninstall` removes all managed versions and the launcher from the installation directory. The command ignores `--version`. It leaves project files and shell profiles in place.

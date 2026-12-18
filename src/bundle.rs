@@ -222,6 +222,7 @@ pub fn bundle(target: &str, hooks: bool) -> Result<Files> {
 }
 pub fn install(root: &Path, files: Files, dry: bool) -> Result<V> {
     let legacy: Files = serde_json::from_str(include_str!("data/legacy.json"))?;
+    let previous: Files = serde_json::from_str(include_str!("data/upgrade-0.2.0.json"))?;
     // Only retire the legacy runtime after every existing hook has migrated.
     let mut retire = vec![];
     let mut active_legacy = false;
@@ -264,7 +265,10 @@ pub fn install(root: &Path, files: Files, dry: bool) -> Result<V> {
         if old == v {
             continue;
         }
-        if legacy.get(&p).is_some_and(|digest| hash(&old) == *digest) {
+        if [&previous, &legacy]
+            .iter()
+            .any(|known| known.get(&p).is_some_and(|digest| hash(&old) == *digest))
+        {
             update.push((f, old, v));
             continue;
         }

@@ -36,7 +36,9 @@ For example, a file may already contain a staged wrapper and a local comment. If
 
 ## Roles and decisions
 
-The coordinator resolves scope, selects independent questions and checks the integrated result. The investigator, designer, engineer and verifier handle a change from diagnosis through proof. The review planner picks among six standing reviewers, composes temporary briefs and sends candidates to the challenger. The verifier checks surviving claims. Without access to subagents the same questions can be asked sequentially, with reduced independence.
+The coordinator resolves scope, selects independent questions and checks the integrated result. The investigator, designer, engineer and verifier handle a change from diagnosis through proof. The review planner chooses among eight standing reviewers including a generalist and a compatibility reviewer. It composes temporary briefs when a risk is uncovered. The coordinator reconciles findings, the challenger tries to disprove them and the verifier checks surviving claims. Without access to subagents the same questions can be asked sequentially, with reduced independence.
+
+The [Rust report processor](../src/review.rs) binds the observations to the review plan. [Reconciliation](../src/review/reconcile.rs) owns status transitions, evidence checks and verdicts. The [renderer](../src/review/render.rs) builds Markdown or text from the same report. Incremental state lives in an explicit JSON snapshot outside the checkout. The [review guide](review.md) describes the trust boundary and recovery after a rebase.
 
 Use the principle indexes for [fundamentals](../principles/fundamentals/index.md), [architecture](../principles/architecture/index.md), [implementation](../principles/implementation/index.md), [verification](../principles/verification/index.md) and [collaboration](../principles/collaboration/index.md). Each links a decision trigger to a single page.
 

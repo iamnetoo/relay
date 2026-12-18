@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 root=${RELAY_HOME:-"$HOME/.relay"}
-version=${RELAY_VERSION:-0.2.0}
+version=${RELAY_VERSION:-0.3.0}
 source_build=0
 local_binary=''
 action=install

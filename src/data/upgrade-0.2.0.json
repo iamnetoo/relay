@@ -1,0 +1,13 @@
+{
+  ".claude/agents/relay-review-planner.md": "1d00ab56609631c46480ee399e84d3737d562742ff1d286a282067453d2400ec",
+  ".codex/agents/relay-review-planner.toml": "6a0c0b909664dce44db74231d387ceda57769f2e21a0039caefb7cf6455da88e",
+  ".cursor/agents/relay-review-planner.md": "1d00ab56609631c46480ee399e84d3737d562742ff1d286a282067453d2400ec",
+  ".relay/core/agents/review-planner.md": "8e9e4176d590e8889c5918b22e3f6675ac79abca99df56a7b88a72576f4b4aa1",
+  ".relay/core/compiled/code-review.md": "e3b3be24c752bd8330c6b58c2a1d17ffef8bd2f724d28d3f63c8f57c6d6ba09a",
+  ".relay/core/protocols/findings.md": "f6769778cbfaaddbfb0673150922d964a9597d814ac1df0088408d4d73675726",
+  ".relay/core/protocols/risk.md": "017f3a0a0f8fc5af741ee0475e58617a08f02b1f604081d4f2cca81d9f4f5e4a",
+  ".relay/core/skills/review/SKILL.md": "e0413fd423ab1d6c7047f22d6d14be19f27bdd2ff31ca2d8391c08086f704004",
+  ".relay/core/templates/finding.md": "5fccfd78fe73a47f5bc2b81f5f88126a03e6111d2bb9a64ac0de3b5a1ecb00d1",
+  ".relay/core/templates/review.md": "c82c4313f98e33b35485aaad8d849eeed2bc3b5e447d0ae2b104defcbb10f870",
+  ".relay/core/workflows/code-review.md": "e3b3be24c752bd8330c6b58c2a1d17ffef8bd2f724d28d3f63c8f57c6d6ba09a"
+}

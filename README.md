@@ -14,6 +14,8 @@ Give Relay a concrete rule such as *a completed job must stay complete even if a
 | --- | --- | --- |
 | Explore a repository or plan a review locally | `relay context`, `relay review`, `relay validation` | JSON from local files and Git history, with no model calls |
 | Review a branch or patch | `$relay review` in Codex or `/relay review` in Claude Code | A read-only investigation, findings, evidence, and coverage gaps |
+| Recheck a reviewed branch | `relay review --previous <report.json> --head HEAD` | The commit delta and earlier findings to revisit |
+| Consolidate observations | `relay review report --input <observations.json>` | A local Markdown review, text fallback or reusable JSON snapshot |
 | Implement a change in chat | `$relay build` or `/relay build` | Edits in your checkout, with independent checks when native hooks are active |
 | Have an agent implement a task in a separate workspace | `relay run` | A JSON result and a patch you can inspect before applying |
 | Check Relay itself | `relay eval offline` | Local regression suites using synthetic projects and simulated reviewers |
@@ -24,10 +26,10 @@ The [Rust CLI](src/main.rs) embeds the instructions, client adapters, and evalua
 
 ### 1. Download and install the CLI
 
-**Prebuilt binary.** Once the [v0.2.0 release](https://github.com/iamnetoo/relay/releases) is published, run this on macOS or Linux (ARM64 or x86-64) with Bash and curl. The installer checks the binary's SHA-256 digest before installing it.
+**Prebuilt binary.** This command installs [v0.3.0](https://github.com/iamnetoo/relay/releases/tag/v0.3.0) on macOS and Linux (ARM64 or x86-64). The installer checks the binary's SHA-256 digest before installing it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/iamnetoo/relay/v0.2.0/install.sh | bash -s -- --version 0.2.0
+curl -fsSL https://raw.githubusercontent.com/iamnetoo/relay/v0.3.0/install.sh | bash -s -- --version 0.3.0
 ```
 
 **Build from source.** Install the latest code from `main` with Git, Bash, and Rust 1.90 or newer with Cargo.
@@ -43,7 +45,7 @@ export PATH="${RELAY_HOME:-$HOME/.relay}/bin:$PATH"
 relay version
 ```
 
-The [installer](install.sh) prints the line to add to your shell profile for future sessions. Set `RELAY_HOME` before installation to change the destination. Relay and its offline evals run without Node.js. Your project's tests may need additional tools.
+The [installer](install.sh) prints the line to add to your shell profile for future sessions. For a custom destination, keep `RELAY_HOME` exported in your shell profile so `update` and `uninstall` target that installation. Relay and its offline evals run without Node.js. Your project's tests may need additional tools.
 
 ### 2. Set up a project
 
@@ -126,22 +128,45 @@ Supply the actual base and head for a pull request. Relay uses local revisions a
 | `adaptive` | Default. Adjust the review as new risks or evidence emerge. |
 | `quick` | Combine selected questions in one pass over a small change. |
 | `standard` | Start with the core roles selected by risk. |
-| `deep` | Cover all six core dimensions and challenge consequential claims. |
+| `deep` | Consider all eight core roles and challenge consequential claims. |
 | `focused` | Restrict conclusions to the areas named with `--focus`. |
 
-The six [core reviewers](agents/reviewers/) cover correctness, architecture, security, performance, maintainability, and testing. A [temporary specialist](skills/compose-reviewers/SKILL.md) can investigate a narrower question, such as whether a retry after a lost acknowledgment can charge a customer twice. If independent delegation is unavailable or unauthorized, the agent works through the questions sequentially and discloses that limitation.
+The [generalist](agents/reviewers/generalist.md) reviews the complete solution before seeing specialist conclusions. The [compatibility reviewer](agents/reviewers/compatibility.md) traces existing API consumers, CLI callers, configuration, migrations and rollback. The other six roles cover correctness, architecture, security, performance, maintainability and testing. A [temporary specialist](skills/compose-reviewers/SKILL.md) can investigate a narrower risk. Quick reviews combine the checks. If independent delegation is unavailable or unauthorized, the assistant works sequentially and discloses that limitation.
+
+### Report and recheck
+
+Use `$relay review incremental` or `/relay review incremental` with the prior report and the new head. In any host, [the workflow](workflows/code-review.md) separates independent observations, groups common causes, challenges disagreements and keeps unresolved evidence visible. The Markdown includes a linked table and severity in each heading, with action, risk and evidence badges below. The local Rust formatter accepts [review observations](protocols/review-reporting.md) from a person or assistant.
+
+```sh
+# Use a private directory outside the repository for reports.
+reports=$(mktemp -d)
+relay review --base main --head HEAD
+# Supply the observations for this plan on stdin.
+relay review report --base main --head HEAD --input - --format json > "$reports/first.json"
+relay review render --input "$reports/first.json" > "$reports/review.md"
+relay review render --input "$reports/first.json" --format text
+
+# After more commits, inspect the delta and recheck previous counterexamples.
+relay review --previous "$reports/first.json" --head HEAD
+```
+
+The CLI never launches a reviewer for these commands. The assistant or human supplies findings and verification evidence. See [review snapshots and examples](docs/review.md) for the second round, status transitions, local-only use and input format. These commands are independent of the implementation hooks and their test-only rechecks.
 
 ### Example finding
 
 The [queue fixture](evals/fixtures/scheduler.json) contains a regression and a behavior-preserving refactor. Both touch the same function. The [contract](evals/fixtures/contract.md) tells the reviewer how to distinguish them.
 
-> **Request changes · A late event can reopen a completed job**
+> ### [P1] A late event can reopen a completed job
 >
-> **P1 · High confidence · `worker.mjs`, lines 2–4**
+> ![Request Change](https://img.shields.io/badge/Request%20Change-DC2626?style=flat-square) ![High Risk](https://img.shields.io/badge/High%20Risk-B91C1C?style=flat-square) ![Traced](https://img.shields.io/badge/Traced-0369A1?style=flat-square)
 >
-> A job completed at sequence 5 receives a `running` event at sequence 6. The new guard rejects only events at or below 5, so it accepts the update and reopens the job. The previous implementation returned the original object.
+> **Problem** — The new guard in `worker.mjs` only checks sequence numbers.
 >
-> Restore the terminal-state guard. Assert that a newer event leaves the completed job unchanged and that a newer event still updates an active job.
+> **Impact** — A later event can put completed work back into the running state.
+>
+> **Evidence** — A running event at sequence 6 passes the new guard for a job completed at 5. The base returned the original job.
+>
+> **Recommendation** — Restore the terminal-state guard before building a new job. Keep the sequence check for active jobs.
 
 The [review report](templates/review.md) separates confirmed defects, open risks, and optional improvements. It names the checks actually performed and any untested paths. Verdicts are local recommendations. Relay does not publish comments, approve pull requests, or merge changes.
 
@@ -301,7 +326,7 @@ relay eval live --host all --scenario clean --scenario reinspect --dry-run
 relay eval quality --host all --task feed --dry-run
 ```
 
-The [offline suites](evals/README.md) exercise review planning, hook behavior, anti-slop detection, and the benchmark's ability to distinguish seeded faults. The [implementation benchmark](evals/quality/README.md) covers pagination, refunds, warehouse capacity, and dependency resolution.
+The [offline suites](evals/README.md) exercise review planning, reconciliation, reporting, hook behavior, anti-slop detection and benchmark sensitivity. `relay eval review` runs the review controls. `relay eval review --dry-run` exports the eight cases without answers. `relay eval review --input results.json` scores recorded observations. The separate [implementation benchmark](evals/quality/README.md) covers pagination, refunds, warehouse capacity, and dependency resolution.
 
 One pass across all four tasks contains **249 hidden checks and 37 seeded faults**. Two models produce 74 fault-detection opportunities. These numbers describe the benchmark. To measure a writer, score the tests it actually submitted and examine first-pass approvals, elapsed time, and token usage separately.
 
@@ -309,7 +334,7 @@ Only explicit `--live` eval runs can launch real models and incur provider charg
 
 ## Project guide
 
-Relay v0.2.0 exposes one public skill backed by 21 supporting skills, 13 agent roles, 25 engineering principles, and 10 workflows.
+Relay v0.3.0 exposes one public skill backed by 21 supporting skills, 15 agent roles, 25 engineering principles, and 10 workflows.
 
 | Directory | Contents |
 | --- | --- |
@@ -329,7 +354,7 @@ See [architecture and skill commands](docs/architecture.md) for the full command
 
 Rebuild from an updated checkout with `bash install.sh --from-source`. For published binaries, `relay update` installs the latest release. Preview project changes with `relay init --target all --dry-run`, substituting your installed targets. Re-run initialization to refresh compatible files and review changed hooks. Relay preserves unrelated settings and stops on conflicting files. The [upgrade guide](docs/getting-started.md) covers migration from v0.1 and release checksums.
 
-Before `relay uninstall`, remove Relay's hook groups from project settings. Uninstalling removes managed binaries and leaves project files and shell profiles in place.
+Before `relay uninstall`, remove Relay's hook groups from project settings. Uninstalling removes **all managed versions** in the selected installation directory, even if you pass `--version`. Project files and shell profiles stay in place.
 
 ### Contributing
 
