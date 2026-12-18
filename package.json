@@ -1,0 +1,25 @@
+{
+  "name": "relay-engineering",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portable engineering workflows and evidence-based code review for coding agents",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "eval": "node evals/run.mjs && node evals/anti-slop.mjs && npm run eval:hooks",
+    "eval:anti-slop": "node evals/anti-slop.mjs",
+    "eval:hooks": "node --test evals/hooks.mjs",
+    "eval:live": "node evals/live/run.mjs",
+    "eval:quality:live": "node evals/quality/run.mjs",
+    "eval:quality:report": "node evals/quality/results.mjs",
+    "eval:calibration": "node evals/quality/calibration.mjs",
+    "eval:study": "node evals/quality/study.mjs",
+    "eval:study:report": "node evals/quality/study-report.mjs",
+    "eval:performance": "node evals/quality/performance.mjs",
+    "eval:quality": "node --test evals/quality/offline.mjs evals/quality/*.test.mjs",
+    "check": "npm run validate && npm test && npm run eval && npm run eval:quality"
+  }
+}

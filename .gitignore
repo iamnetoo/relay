@@ -1,0 +1,4 @@
+/dist/
+/.relay-evals/
+node_modules/
+.DS_Store
