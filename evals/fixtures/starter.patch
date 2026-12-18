@@ -1,0 +1,14 @@
+diff --git a/worker.mjs b/worker.mjs
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -1,3 +1,10 @@
++function readPhase(job) {
++  return job.phase
++}
++
++// Return whether the job is complete.
++export const isFinal = job => readPhase(job) === 'complete'
++
+ export function applyEvent(job, event) {
+   if (job.phase === 'complete') return job
+   if (event.sequence <= job.sequence) return job
