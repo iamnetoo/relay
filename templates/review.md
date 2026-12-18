@@ -1,20 +1,19 @@
-# Review
-
-Lead with the verdict and highest-impact finding. Use concise prose for small diffs.
+# Code Review · <project or change>
 
 ## Findings
 
-Order confirmed issues by severity. Use `templates/finding.md`. If empty, say no verified findings in the inspected scope.
+| Severity | Finding | Action | Evidence |
+| :---: | --- | :---: | :---: |
+| ![P1 · High Risk](https://img.shields.io/badge/P1-High%20Risk-B91C1C?style=flat-square) | [Observable failure](#stable-id) | ![Request Change](https://img.shields.io/badge/Request%20Change-DC2626?style=flat-square) | ![Traced](https://img.shields.io/badge/Traced-0369A1?style=flat-square) |
 
-## Intent
+---
 
-| Requirement and source | Expected | Actual and evidence | Status |
-| --- | --- | --- | --- |
+<a id="stable-id" name="stable-id"></a>
 
-## Open risks and suggestions
+### [P1] Observable failure
 
-Separate hypotheses from optional improvements. State the check that would settle each material risk.
+![Request Change](https://img.shields.io/badge/Request%20Change-DC2626?style=flat-square) ![High Risk](https://img.shields.io/badge/High%20Risk-B91C1C?style=flat-square) ![Traced](https://img.shields.io/badge/Traced-0369A1?style=flat-square)
 
-## Coverage
+Use `templates/finding.md` for location, Problem, Impact, Evidence and Recommendation. Replace the example with actual findings. Use `protocols/review-reporting.md` for deterministic rendering. Use the user's language for prose. English and Portuguese table labels are supported.
 
-List base and target, reviewed areas, core and temporary roles actually run, delegated or sequential execution, baseline checks and material gaps. Summarize discarded or merged claims and why. Skip empty optional sections.
+Sort by severity then confidence. No metrics header, agent roster or separate validation checklist. In quick mode abbreviate the prose. In deep mode put provenance and challenges behind disclosure. In incremental mode add status and summarize verified resolutions once. Use only fixed labels in badge URLs. Show plain text offline. A clean pass needs only the scoped outcome and material gaps. For inconclusive reviews state what is missing. Never report a plan as verified coverage.
