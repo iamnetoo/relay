@@ -27,6 +27,7 @@ mod hooks;
 mod mutations;
 mod pipeline;
 mod repository;
+mod review;
 mod runner;
 mod validation;
 mod workspace;
@@ -168,11 +169,14 @@ impl Args {
         Ok(p)
     }
 }
-const HELP: &str = "Relay — portable engineering workflows
+const HELP: &str = "Relay — engineering workflows
 relay init [--project DIR] [--target codex|claude|cursor|generic|all] [--dry-run] [--no-hooks]
 relay doctor | status [--project DIR]
 relay context [--project DIR] [--head REF]
-relay review [--project DIR] [--base REF] [--head REF] [--mode MODE] [--focus NAMES]
+relay review [--project DIR] [--base REF] [--head REF] [--mode MODE] [--focus NAMES] [--previous REPORT.json]
+relay review report --input FILE|- [--input FILE ...] [same scope options] [--format json|markdown|text] [--github OWNER/REPO]
+relay review render --input REPORT.json|- [--format markdown|text|json] [--github OWNER/REPO]
+Review plans and reports are local. Supply completed review observations to report.
 relay validation --task TEXT [--project DIR] [--file PATH ...]
 relay run --writer COMMAND --reviewer COMMAND --verify COMMAND [--project DIR]
     [--task TEXT] [--file PATH ...] [--apply] [--rounds 2] [--timeout 120000]
@@ -180,7 +184,8 @@ relay run --writer COMMAND --reviewer COMMAND --verify COMMAND [--project DIR]
 COMMAND is a JSON argument array. Writers and reviewers also accept codex or claude.
 relay build [--output DIR] | validate | version
 relay update [--version VERSION] | uninstall
-relay eval [offline|hooks|anti-slop|live|quality|performance|report|study|calibration] [--dry-run]
+relay eval [offline|review|hooks|anti-slop|live|quality|performance|report|study|calibration] [--dry-run]
+relay eval review [--dry-run | --input RESULTS.json | --include-control]
 Real evals require --live. See evals/README.md.";
 fn main() -> std::process::ExitCode {
     let mut args = env::args().skip(1);
@@ -200,10 +205,23 @@ fn main() -> std::process::ExitCode {
         println!("relay {}", env!("CARGO_PKG_VERSION"));
         return std::process::ExitCode::SUCCESS;
     }
-    let result = Args::parse(rest.into_iter()).and_then(|a| match cmd.as_str() {
+    let args = Args::parse(rest.into_iter());
+    if cmd == "review" {
+        return match args.and_then(|a| review::dispatch(&a)) {
+            Ok(output) => {
+                println!("{output}");
+                std::process::ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("Relay: {e:#}");
+                std::process::ExitCode::FAILURE
+            }
+        };
+    }
+    let result = args.and_then(|a| match cmd.as_str() {
         "init" | "install" | "build" | "validate" | "doctor" | "status" | "update"
         | "uninstall" => bundle::dispatch(&cmd, &a),
-        "context" | "review" => repository::inspect(&cmd, &a),
+        "context" => repository::inspect(&a, None),
         "validation" => validation::preview(&a),
         "run" => Ok(pipeline::run(&a)),
         "eval" => evals::dispatch(&a),

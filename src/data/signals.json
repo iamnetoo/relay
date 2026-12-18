@@ -1,5 +1,14 @@
 [
   {
+    "name": "consumer-contract",
+    "pattern": "(?im)\\b(cli|argv|argparse|clap|flags?|getenv|env::var|process\\.env|os\\.environ|deprecat(ed|ion)|rollback|install(er)?|uninstall|public|pub\\s+(?:async\\s+)?(?:fn|struct|enum|trait|type|mod|use)|exports?|semver|config(uration)?|wire|schema|serde|serialize|deserialize)\\b|(?:^|[\\s'\\x60\\x22])--[a-z][a-z-]+|(^|/)(bin/|package\\.json|Cargo\\.toml)|\\.(proto|sql)$",
+    "level": 2,
+    "reviewers": ["compatibility", "testing"],
+    "question": "Which existing consumer, command or stored value changes behavior?",
+    "check": "Compare old inputs, defaults and exit status on upgrade and rollback. Include scripts and other clients.",
+    "disproof": "A compatible alias, migration or pinned version covers all supported consumers."
+  },
+  {
     "name": "access-control",
     "pattern": "(?i)\\b(auth(entication|orization|orize|n|z)?|permissions?|tenant(id)?|rbac|oauth|session|isadmin|canaccess|polic(y|ies))\\b|[./]roles?\\b|\\brole\\s*[:=]",
     "level": 3,
@@ -40,6 +49,7 @@
     "pattern": "(?i)\\b(migrations?|migrate|alembic|schema\\.prisma|alter table|drop (table|column)|create table)\\b",
     "level": 3,
     "reviewers": [
+      "compatibility",
       "architecture",
       "testing"
     ],
@@ -52,6 +62,7 @@
     "pattern": "(?i)\\b(api|openapi|graphql|protobuf|proto|endpoints?|controllers?|routes?)\\b",
     "level": 2,
     "reviewers": [
+      "compatibility",
       "architecture",
       "testing"
     ],
