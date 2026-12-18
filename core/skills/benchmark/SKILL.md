@@ -1,4 +1,11 @@
+---
+name: benchmark
+description: Measure a performance claim against a reproducible baseline and comparable workloads.
+---
+
 # Benchmark
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Use `principles/verification/measure-before-optimizing.md`. Pin the input, target, baseline, environment, relevant build flags and warm-up. Confirm both paths finish the same work with equivalent outputs and no hidden errors. Alternate run order and report sample count, median, spread, units and major confounders.
 

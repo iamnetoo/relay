@@ -1,4 +1,11 @@
+---
+name: review
+description: Review a PR, patch, branch or local changes read-only, including incremental rechecks.
+---
+
 # Review
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Follow `workflows/code-review.md` in read-only mode. Accept adaptive (default), quick, standard, deep, focused and incremental requests in natural language. Preserve the requested scope and exclusions. Use `protocols/risk.md` to choose coverage.
 

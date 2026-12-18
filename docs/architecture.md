@@ -4,8 +4,8 @@ Each native catalog points at the same [plugin root](../core/). A client can cop
 
 | Layer | Responsibility |
 | --- | --- |
-| [Entry skill](../core/skills/relay/SKILL.md) | Resolve the installed root, load trust boundaries and choose the guide |
-| [Guides](../core/guides/) | Interpret a specific request and select a workflow or a bounded action |
+| [Router](../core/skills/relay/SKILL.md) | Select a skill or workflow for a free-form request |
+| [Direct skills](../core/skills/) | Handle a specific operation with its own instructions |
 | [Workflows](../core/workflows/) | Define the sequence and stopping condition for multi-step work |
 | [Roles](../core/agents/) | Assign questions, scope and evidence to authorized workers or a local pass |
 | [Principles](../core/principles/) | Explain engineering choices at decision points |
@@ -15,11 +15,13 @@ Each native catalog points at the same [plugin root](../core/). A client can cop
 
 ## Resolution
 
-The entry skill lives at `skills/relay/SKILL.md` inside the installed package. Its containing directory is two levels below the plugin root. Backticked instruction paths start at that root. Ordinary Markdown links resolve relative to their document. Read files on demand through host tools. A trusted plugin and an untrusted target are separate namespaces, even if both contain files named `agents`, `guides` or `protocols`.
+Every entry point lives at `skills/<name>/SKILL.md` inside the installed package. The folder containing each file is two levels below the plugin root. Backticked instruction paths start at that root. Ordinary Markdown links resolve relative to their document. Read files on demand through host tools. A trusted plugin and an untrusted target are separate namespaces, even if both contain folders named `agents`, `skills` or `protocols`.
 
 ## Skills and agents
 
-The package exposes one skill. Its 21 guides are internal routes, so `review` and `build` follow the skill name in chat. The 15 agent files live in [core/agents](../core/agents/), including the eight reviewers. Each file describes one role and its scope.
+The package exposes 21 direct skills and one optional router. Each skill applies the [shared entry protocol](../core/protocols/entry.md) once. A direct invocation goes straight to its task. A router request loads the same instructions by name or intent. Cross-references supply scoped guidance and preserve the original task boundary.
+
+The 15 agent files live in [core/agents](../core/agents/), including the eight reviewers. Each file describes one role and its scope.
 
 | Client | Role discovery |
 | --- | --- |

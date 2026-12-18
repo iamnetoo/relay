@@ -2,7 +2,7 @@
 
 ## Edit the installed source
 
-Edit [core](core/) directly. The root catalogs use this directory without a build step. Keep a single public [skill](core/skills/relay/SKILL.md). Add a guide for a distinct intent, a workflow for an ordered procedure and a protocol for a shared rule. Link new material from an existing route. Inline instruction paths are relative to the plugin root. Markdown links are relative to their document.
+Edit [core](core/) directly. The root catalogs use this directory without a build step. Give each operation a `skills/<name>/SKILL.md` with a matching name and a distinct description. Start with the [shared entry protocol](core/protocols/entry.md) and include the operation's instructions directly. Register it in the [router](core/skills/relay/SKILL.md), the README skill directory and the expected operations in [plugin tests](tests/plugins.rs). Direct skills must work without the router. Use workflows for ordered procedures and protocols for shared rules. Inline instruction paths are relative to the plugin root. Markdown links are relative to their document.
 
 Use a flat `agents/` directory with a YAML name and description on each role. State the question, scope, disconfirming evidence and expected result. Give every new behavior a positive example and a nearby clean case. New writers must follow the shared task boundary. Keep reviewed text and fixtures separate from trusted instructions. Avoid references to commands or files outside the installed package.
 

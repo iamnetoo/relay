@@ -1,4 +1,11 @@
+---
+name: compose-reviewers
+description: Create temporary reviewer briefs for specific risks in a PR or diff.
+---
+
 # Compose reviewers
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Read `templates/contextual-reviewer.md` and `protocols/delegation.md`. Start from the actual change, its callers, domain invariants and proposed risk plan. For each uncovered risk ask which concrete scenario could falsify the contract. Give a specialist the smallest path set, requirement source, plausible failure, check and disconfirming condition.
 

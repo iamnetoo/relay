@@ -11,6 +11,29 @@ use walkdir::WalkDir;
 
 const ENTRY: &str = "skills/relay/SKILL.md";
 const HOSTS: [&str; 3] = ["codex", "claude", "cursor"];
+const OPERATIONS: [&str; 21] = [
+    "benchmark",
+    "build",
+    "challenge",
+    "compare",
+    "compose-reviewers",
+    "context",
+    "debug",
+    "design",
+    "dispatch",
+    "explain",
+    "impact",
+    "intent",
+    "plan",
+    "refactor",
+    "review",
+    "risk",
+    "ship",
+    "simplify",
+    "test",
+    "trace",
+    "verify",
+];
 
 fn read(path: impl AsRef<Path>) -> String {
     fs::read_to_string(path.as_ref()).unwrap_or_else(|e| panic!("{} {e}", path.as_ref().display()))
@@ -64,7 +87,6 @@ fn catalogs_select_the_same_versioned_plugin() {
 fn package_contains_only_instructions_and_manifests() -> Result<()> {
     let allowed = HOSTS.map(|host| PathBuf::from(format!(".{host}-plugin/plugin.json")));
     let mut roles = BTreeSet::new();
-    let mut skills = vec![];
     for entry in WalkDir::new("core") {
         let entry = entry?;
         let relative = entry.path().strip_prefix("core")?;
@@ -100,12 +122,9 @@ fn package_contains_only_instructions_and_manifests() -> Result<()> {
             "RELAY_HOME",
             "dispatch.sh",
             "install.sh",
+            "guides/",
         ] {
             ensure!(!body.contains(retired), "{relative:?} references {retired}");
-        }
-        if entry.file_name() == "SKILL.md" {
-            skills.push(relative.to_owned());
-            assert!(body.starts_with("---\nname: relay\ndescription: "));
         }
         if relative.starts_with("agents") {
             let role = relative.file_stem().unwrap().to_str().unwrap();
@@ -115,8 +134,71 @@ fn package_contains_only_instructions_and_manifests() -> Result<()> {
             assert!(body.contains("protocols/trust.md"));
         }
     }
-    assert_eq!(skills, [PathBuf::from(ENTRY)]);
     assert_eq!(roles.len(), 15);
+    Ok(())
+}
+
+#[test]
+fn each_operation_is_a_direct_skill_and_a_router_choice() -> Result<()> {
+    let router = read(Path::new("core").join(ENTRY));
+    let expected: BTreeSet<_> = OPERATIONS
+        .into_iter()
+        .chain(["relay"])
+        .map(|name| PathBuf::from(format!("core/skills/{name}/SKILL.md")))
+        .collect();
+    let mut found = BTreeSet::new();
+    let mut descriptions = BTreeSet::new();
+    for item in WalkDir::new("core") {
+        let item = item?;
+        if item.file_name() != "SKILL.md" {
+            continue;
+        }
+        let path = item.path();
+        let body = read(path);
+        let name = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap();
+        let description = body
+            .strip_prefix(&format!("---\nname: {name}\ndescription: "))
+            .and_then(|text| text.split_once("\n---\n"))
+            .map(|(desc, _)| desc.trim())
+            .with_context(|| format!("Invalid skill metadata in {path:?}"))?;
+        ensure!(
+            !description.is_empty() && descriptions.insert(description.to_owned()),
+            "Missing or duplicate description for {name}"
+        );
+        ensure!(
+            body.contains("`protocols/entry.md`"),
+            "Missing shared protocol in {name}"
+        );
+        if name != "relay" {
+            ensure!(!body.contains(ENTRY), "{name} depends on the router");
+            ensure!(
+                router.contains(&format!("`skills/{name}/SKILL.md`")),
+                "Missing route for {name}"
+            );
+        }
+        found.insert(path.to_owned());
+    }
+    assert_eq!(found, expected);
+    requires(ENTRY, &["relay <request>", "relay:<skill>"]);
+    requires(
+        "skills/review/SKILL.md",
+        &[
+            "read-only",
+            "workflows/code-review.md",
+            "protocols/review-reporting.md",
+            "templates/review.md",
+        ],
+    );
+    requires(
+        "skills/build/SKILL.md",
+        &["protocols/writer.md", "workflows/feature.md"],
+    );
     Ok(())
 }
 
@@ -141,7 +223,7 @@ fn broken_and_external_instruction_paths_are_rejected() {
 }
 
 #[test]
-fn all_instructions_are_reachable_from_the_installed_skill() -> Result<()> {
+fn all_instructions_are_reachable_from_the_router() -> Result<()> {
     let root = Path::new("core").canonicalize()?;
     let mut next = vec![root.join(ENTRY)];
     let mut visited = BTreeSet::new();
@@ -205,7 +287,7 @@ fn writers_share_one_inspection_and_readers_stay_read_only() {
     }
     assert_eq!(writers, 8);
     requires(
-        ENTRY,
+        "protocols/entry.md",
         &[
             "protocols/trust.md",
             "Before any code edit",
@@ -262,9 +344,9 @@ fn review_keeps_context_history_and_report_contracts() {
     requires(
         "workflows/code-review.md",
         &[
-            "guides/compose-reviewers.md",
-            "guides/challenge.md",
-            "guides/verify.md",
+            "skills/compose-reviewers/SKILL.md",
+            "skills/challenge/SKILL.md",
+            "skills/verify/SKILL.md",
             "templates/review.md",
             "even when the delta is empty",
         ],

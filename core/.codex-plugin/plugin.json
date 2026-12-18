@@ -12,8 +12,9 @@
     "shortDescription": "Review diffs and verify changes in context.",
     "category": "Developer Tools",
     "defaultPrompt": [
-      "$relay:relay review my local changes against HEAD.",
-      "$relay:relay plan a change and identify the tests it needs."
+      "$relay:review Compare my branch to main.",
+      "$relay:build Fix the reported bug and add a regression test.",
+      "relay explain how this repository handles retries."
     ]
   }
 }

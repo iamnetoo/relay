@@ -22,10 +22,10 @@ codex plugin add relay@relay-tools
 codex plugin list --marketplace relay-tools
 ```
 
-Open a new session in the project you want to work on. Select the Relay skill or enter the following in chat.
+Open a new session in the project you want to work on. Select a Relay skill or enter a direct request in chat.
 
 ```text
-$relay:relay review my local changes against HEAD
+$relay:review Compare my local changes against HEAD.
 ```
 
 [Codex catalog](.agents/plugins/marketplace.json) · [Plugin manifest](core/.codex-plugin/plugin.json) · [Codex plugin documentation](https://developers.openai.com/plugins/build/plugins)
@@ -41,7 +41,7 @@ claude plugin list
 Open a new session and invoke the namespaced skill.
 
 ```text
-/relay:relay review my local changes against HEAD
+/relay:review Compare my local changes against HEAD.
 ```
 
 [Claude Code catalog](.claude-plugin/marketplace.json) · [Plugin manifest](core/.claude-plugin/plugin.json) · [Claude Code plugin documentation](https://code.claude.com/docs/en/plugins)
@@ -57,28 +57,48 @@ if [ ! -e "$HOME/.cursor/plugins/local/relay" ] && [ ! -L "$HOME/.cursor/plugins
 fi
 ```
 
-Restart Cursor, select `relay` in the skills menu and ask it to review the working tree. Check [the manifest](core/.cursor-plugin/plugin.json) and [Cursor's plugin guide](https://cursor.com/docs/plugins) if discovery fails.
+Restart Cursor, select the Relay plugin’s `review` skill in the skills menu and ask it to review the working tree. Check [the manifest](core/.cursor-plugin/plugin.json) and [Cursor's plugin guide](https://cursor.com/docs/plugins) if discovery fails.
 
 See [installation and migration](docs/getting-started.md) for troubleshooting, updating and removal. Distribution through these catalogs is separate from a public marketplace listing.
 
 ## Use Relay
 
-There is one [entry skill](core/skills/relay/SKILL.md). Invoke it and describe the goal in your own language. The first word can name a guide. The following are chat requests after selecting Relay.
+Use any of the **21 skills** directly. The selected skill starts with your request and loads the instructions it needs. You can also start a message with `relay` and describe what you want in your own language.
 
-| Goal | Example |
+| Task | Codex | Claude Code |
+| --- | --- | --- |
+| Review a branch | `$relay:review Compare this branch to main.` | `/relay:review Compare this branch to main.` |
+| Implement a change | `$relay:build Preserve completed jobs on retry.` | `/relay:build Preserve completed jobs on retry.` |
+| Diagnose a failure | `$relay:debug Find the cause of the timeout.` | `/relay:debug Find the cause of the timeout.` |
+| Make a plan | `$relay:plan Add cancellation support.` | `/relay:plan Add cancellation support.` |
+| Verify a result | `$relay:verify Check the retry guarantee.` | `/relay:verify Check the retry guarantee.` |
+
+In Cursor, select the corresponding skill from the Relay plugin. Use the qualified command in Codex or Claude Code to distinguish Relay skills from built-in commands with similar names.
+
+### Let Relay choose
+
+```text
+relay explain why completed jobs reopen after a retry
+relay plan a safe rollout for cancellation support
+relay compare this branch with main and focus on compatibility
+```
+
+Free-form requests depend on the client's automatic skill selection. To choose the [router](core/skills/relay/SKILL.md) explicitly, use `$relay:relay` in Codex, `/relay:relay` in Claude Code, or select `relay` in Cursor. A leading skill name still works with the router, for example `relay review Compare this branch to main.`
+
+### Skill directory
+
+Every name below works as the final part of `relay:<name>`. Each skill can start independently of the router.
+
+| Goal | Skills |
 | --- | --- |
-| Explore | `context Find the queue entry points, state owner and existing tests.` |
-| Investigate | `trace Explain why completed jobs reopen after a retry. Keep the checkout unchanged.` |
-| Plan | `plan Support a cancelled state. Identify incompatible readers and rollback options.` |
-| Implement | `build Preserve completed jobs when a newer event arrives. Add regression tests.` |
-| Debug | `debug Reproduce the retry failure and fix it without changing active jobs.` |
-| Refactor | `refactor Merge the two readers while preserving the public response.` |
-| Verify | `verify Check whether the tests distinguish equal sequences from newer ones.` |
-| Review | `review Compare this branch to main. Focus on event ordering and compatibility.` |
-| Follow up | `review Recheck the previous findings against this new head using the attached history.` |
-| Deliver | `ship Draft a PR description and list release risks. Keep everything local.` |
+| Understand a project | [context](core/skills/context/SKILL.md), [trace](core/skills/trace/SKILL.md), [explain](core/skills/explain/SKILL.md), [impact](core/skills/impact/SKILL.md) |
+| Plan a change | [plan](core/skills/plan/SKILL.md), [design](core/skills/design/SKILL.md), [compare](core/skills/compare/SKILL.md) |
+| Work on code | [build](core/skills/build/SKILL.md), [debug](core/skills/debug/SKILL.md), [refactor](core/skills/refactor/SKILL.md), [simplify](core/skills/simplify/SKILL.md) |
+| Validate behavior | [test](core/skills/test/SKILL.md), [verify](core/skills/verify/SKILL.md), [benchmark](core/skills/benchmark/SKILL.md) |
+| Review a change | [review](core/skills/review/SKILL.md), [intent](core/skills/intent/SKILL.md), [risk](core/skills/risk/SKILL.md), [challenge](core/skills/challenge/SKILL.md), [compose-reviewers](core/skills/compose-reviewers/SKILL.md) |
+| Coordinate and deliver | [dispatch](core/skills/dispatch/SKILL.md), [ship](core/skills/ship/SKILL.md) |
 
-The router selects from 21 guides, 10 workflows and 15 roles. It reads the relevant material on demand. A host can expose roles as native agents or use their Markdown instructions in the current context. Delegation depends on permissions and available tools. A single-context pass should be identified as self-review.
+The skills share 10 workflows and 15 roles. A host can expose roles as native agents or use their Markdown instructions in the current context. Delegation depends on permissions and available tools. A single-context pass should be identified as self-review.
 
 ## Implementation
 

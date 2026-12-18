@@ -1,4 +1,11 @@
+---
+name: simplify
+description: Simplify specified code or remove unnecessary task edits while preserving behavior.
+---
+
 # Simplify
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 ## Task checklist
 

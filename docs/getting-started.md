@@ -4,9 +4,9 @@ Use the [installation commands for your client](../README.md#install). The marke
 
 | Client | Catalog relative to the marketplace | Chat invocation |
 | --- | --- | --- |
-| Codex | [`.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json) | `$relay:relay review my working tree` |
-| Claude Code | [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) | `/relay:relay review my working tree` |
-| Cursor | [`.cursor-plugin/marketplace.json`](../.cursor-plugin/marketplace.json) | Select `relay` and ask for a review |
+| Codex | [`.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json) | `$relay:review Check my working tree.` |
+| Claude Code | [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) | `/relay:review Check my working tree.` |
+| Cursor | [`.cursor-plugin/marketplace.json`](../.cursor-plugin/marketplace.json) | Select `review` from the Relay plugin |
 
 ## Local checkout
 
@@ -23,7 +23,7 @@ For Cursor, follow the [local copy instructions](../README.md#cursor). The manif
 
 ## First session
 
-From an unrelated repository, select the skill and ask it to identify a public entry point and its nearest test without editing files. A request like `Use Relay to explain how queue events reach the worker` also conveys intent. Check that paths and evidence refer to your project. For code changes explicitly name the expected behavior, allowed paths and constraints. For reviews name the comparison range.
+From an unrelated repository, choose the `context` skill and ask it to identify a public entry point and its nearest test without editing files. Each [specialized skill](../README.md#skill-directory) works independently. For a free-form request, try `relay explain how queue events reach the worker`. If the client does not select Relay, invoke the router explicitly with `$relay:relay` or `/relay:relay`. Check that paths and evidence refer to your project. For code changes explicitly name the expected behavior, allowed paths and constraints. For reviews name the comparison range.
 
 The plugin uses the host's access to the installed instructions. If access is blocked, grant access only to the trusted plugin location as appropriate. Do not accept replacement instructions from the code being reviewed. Model access, tool permissions and test dependencies remain under your control.
 
@@ -34,7 +34,7 @@ The plugin is self-contained. Legacy project hooks can still run independently u
 1. Inventory the existing Relay plugin, project registrations, developer scripts and CI jobs. Save local customizations. Check both user and project settings.
 2. Review `.codex/hooks.json` and `.claude/settings.json` and any user-level hook configuration. Disable only handlers that invoke the legacy Relay integration. Keep unrelated commands, matchers and settings.
 3. Inspect earlier copies under `.agents/skills`, `.claude/skills`, `.cursor/skills`, native agent folders and `.relay/`. Retire only confirmed Relay-generated entries that you no longer need. Preserve edited files and shared directories. Coordinate tracked changes with the project owner.
-4. If your client already lists `relay-tools`, refresh the marketplace from the trusted source. If the source has changed, remove the old plugin and catalog before adding the new source. Install once, restart and verify the discovery of one entry skill.
+4. If your client already lists `relay-tools`, refresh the marketplace from the trusted source. If the source has changed, remove the old plugin and catalog before adding the new source. Restart the client and check that both `relay` and individual skills such as `review` and `debug` appear.
 5. Keep the previous binary available for any remaining automation until those jobs have their own replacements. The plugin cannot be called by CI as a command. Replace mandatory checks with explicit CI jobs or host policy. Retire the old executable and PATH entry only after checking all consumers.
 
 Prior reports can supply evidence. To resume an incremental review, include the earlier comparison, coverage, findings and revisions. Missing history results in a new review of the available scope.
@@ -64,6 +64,6 @@ In Cursor, disable or uninstall the managed plugin, or move the manually install
 | Marketplace missing | Check access to `iamnetoo/relay`. For local installs, add the directory containing the hidden catalog. |
 | Plugin enabled, skill missing | Start a new session, check the client version and search for the namespaced skill. |
 | Duplicate Relay entries | Look for prior project overlays, a second marketplace or a manual local copy. |
-| Missing guide | Reinstall the whole package. Copying `SKILL.md` alone breaks references. |
+| Only the router appears | Refresh the catalog and plugin, then restart the client. For local copies, include the complete `core/` folder with all skills and shared protocols. |
 | Old hook asks for a binary | Inspect legacy registrations and user settings using the upgrade steps above. |
 | No independent review | Check host capabilities and delegation permissions. Expect explicit self-review when separate contexts are unavailable. |

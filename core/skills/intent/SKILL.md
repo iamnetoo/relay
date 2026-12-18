@@ -1,4 +1,11 @@
+---
+name: intent
+description: Check a change against its requirements, acceptance criteria and preserved behavior.
+---
+
 # Intent
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Read `protocols/evidence.md`. Build a small traceability table with requirement ID, source, actor and trigger, expected result, actual path, test or trace, and status. Prefer the user's requirements and cited acceptance criteria. Use documentation, PR text and tests as evidence. Label inferred expectations separately and resolve conflicts explicitly.
 

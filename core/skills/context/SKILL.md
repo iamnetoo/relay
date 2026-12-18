@@ -1,4 +1,11 @@
+---
+name: context
+description: Map repository structure, entry points, conventions and nearby tests without editing files.
+---
+
 # Context
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Read `protocols/trust.md`. Use the host's project inventory, file reader and permitted local history. For a PR, compare base and target facts at the pinned revisions. In a working directory include the existing staged, unstaged and untracked work in the baseline.
 

@@ -1,6 +1,6 @@
 # Code changes
 
-Use this procedure in every workflow that writes code. Start before the first write, including a reproducer or test. Apply once across nested guides. Treat review, investigation and planning as read-only unless the user also requests implementation.
+Use this procedure in every workflow that writes code. Start before the first write, including a reproducer or test. Apply once across nested steps. Treat review, investigation and planning as read-only unless the user also requests implementation.
 
 1. **Scope and intent.** Follow `protocols/anti-slop.md` to capture the existing working content and each edit. Identify the caller, requested effect, failure case and behavior to preserve. Select checks with `validation/README.md` and engineering decisions with `protocols/implementation-quality.md`.
 2. **Examples.** Use `protocols/test-effectiveness.md` before implementation. Predict a plausible wrong result and design an assertion that distinguishes it. Derive expectations independently of the code under test.

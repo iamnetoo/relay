@@ -1,4 +1,11 @@
+---
+name: test
+description: Design or implement regression tests that distinguish correct behavior from plausible defects.
+---
+
 # Test
+
+For a direct request, follow `protocols/entry.md` first from the installed plugin root (`../..` from this skill folder).
 
 Use `protocols/test-effectiveness.md` whenever writing tests. Build distinguishing examples for each requirement. Confirm that an incorrect implementation produces a different result.
 
