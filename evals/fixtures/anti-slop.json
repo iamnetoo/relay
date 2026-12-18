@@ -1,0 +1,38 @@
+[
+  [
+    "narrating comment",
+    "// Return the job label.\nexport const label = job => job.label\n",
+    "export const label = job => job.label\n"
+  ],
+  [
+    "identity wrapper",
+    "const through = x => x\nexport const label = job => through(job).label\n",
+    "export const label = job => job.label\n"
+  ],
+  [
+    "boolean conversion",
+    "export const active = job => job.enabled ? true : false\n",
+    "export const active = job => Boolean(job.enabled)\n"
+  ],
+  [
+    "unreachable fallback",
+    "export function count() {\n  if (false) return -1\n  return 0\n}\n",
+    "export function count() { return 0 }\n"
+  ],
+  [
+    "clean accessor",
+    "export const label = job => job.label\n"
+  ],
+  [
+    "authorization boundary",
+    "export const canEdit = (user, job) => user.tenant === job.tenant && user.canEdit\n"
+  ],
+  [
+    "documented compatibility",
+    "// Version 1 readers still require a missing field to mean zero.\nexport const retries = job => job.retries ?? 0\n"
+  ],
+  [
+    "error propagation",
+    "export function save(store, job) {\n  try { return store.write(job) } catch (error) { store.recordFailure(error); throw error }\n}\n"
+  ]
+]

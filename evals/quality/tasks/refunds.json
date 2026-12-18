@@ -1,0 +1,500 @@
+{
+  "file": "reconcile.mjs",
+  "goal": "Reconcile a merchant refund stream after a worker restart. Deliveries can repeat, arrive out of order or reverse an earlier refund. Prevent double credits and preserve the reason codes consumed by support.",
+  "contract": "Input {shop, paid, events}. Each row is [shop, seq, id, kind, value]. Strings (shop and id) are nonempty. paid is a nonnegative integer in cents. All integer arithmetic is safe.\nIgnore other shops. Process by ascending positive integer seq (unique per shop). The first occurrence of each id reserves its kind and value even on rejection.\nAn exact retry of the first payload is silent. Each conflicting reuse of that id emits [seq,\"conflict\"] without replacing the first payload.\nA \"refund\" value is integer cents. Reject nonpositive amounts as \"amount\", then amounts above the remaining refundable balance as \"limit\". Accepted refunds subtract from paid.\nA \"void\" value is an id. Restore a previously accepted, still active refund once. Reject missing, rejected, already voided or non-refund targets as \"target\". Never retry a rejected event when capacity returns.\nReturn {remaining,active,rejected}. Active is the list of still active refund ids in original acceptance order. Rejected is the ordered list of [seq,reason] pairs. All money is in cents.",
+  "examples": [
+    {
+      "input": {
+        "shop": "s",
+        "paid": 100,
+        "events": [
+          [
+            "s",
+            1,
+            "a",
+            "refund",
+            60
+          ]
+        ]
+      },
+      "expect": {
+        "remaining": 40,
+        "active": [
+          "a"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "input": {
+        "shop": "s",
+        "paid": 100,
+        "events": [
+          [
+            "s",
+            1,
+            "a",
+            "refund",
+            60
+          ],
+          [
+            "s",
+            3,
+            "v",
+            "void",
+            "a"
+          ]
+        ]
+      },
+      "expect": {
+        "remaining": 100,
+        "active": [],
+        "rejected": []
+      }
+    },
+    {
+      "input": {
+        "shop": "s",
+        "paid": 100,
+        "events": [
+          [
+            "s",
+            1,
+            "a",
+            "refund",
+            60
+          ],
+          [
+            "s",
+            2,
+            "b",
+            "refund",
+            50
+          ]
+        ]
+      },
+      "expect": {
+        "remaining": 40,
+        "active": [
+          "a"
+        ],
+        "rejected": [
+          [
+            2,
+            "limit"
+          ]
+        ]
+      }
+    }
+  ],
+  "probes": {
+    "empty": {
+      "shop": "s",
+      "paid": 100,
+      "events": []
+    },
+    "exact-balance": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          40
+        ]
+      ]
+    },
+    "too-large": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          150
+        ]
+      ]
+    },
+    "wrong-shop": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "other",
+          1,
+          "a",
+          "refund",
+          100
+        ],
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ]
+      ]
+    },
+    "out-of-order": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          40
+        ],
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ]
+      ]
+    },
+    "failed-before-credit": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          50
+        ],
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          4,
+          "b",
+          "refund",
+          50
+        ]
+      ]
+    },
+    "retry-voided": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          4,
+          "a",
+          "refund",
+          60
+        ]
+      ]
+    },
+    "void-twice": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          4,
+          "w",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          5,
+          "v",
+          "void",
+          "a"
+        ]
+      ]
+    },
+    "bad-amount": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          0
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          -1
+        ]
+      ]
+    },
+    "rejected-id": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "x",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          2,
+          "a",
+          "refund",
+          25
+        ],
+        [
+          "s",
+          3,
+          "x",
+          "void",
+          "a"
+        ]
+      ]
+    },
+    "conflict-chain": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          2,
+          "a",
+          "refund",
+          50
+        ],
+        [
+          "s",
+          3,
+          "a",
+          "refund",
+          50
+        ],
+        [
+          "s",
+          4,
+          "a",
+          "refund",
+          60
+        ]
+      ]
+    },
+    "conflicting-kind": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          2,
+          "a",
+          "void",
+          "a"
+        ]
+      ]
+    },
+    "invalid-targets": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          4,
+          "w",
+          "void",
+          "v"
+        ],
+        [
+          "s",
+          5,
+          "x",
+          "void",
+          "missing"
+        ]
+      ]
+    },
+    "accept-order": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "z",
+          "refund",
+          20
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          40
+        ],
+        [
+          "s",
+          3,
+          "__proto__",
+          "refund",
+          5
+        ],
+        [
+          "s",
+          4,
+          "2",
+          "refund",
+          1
+        ]
+      ]
+    },
+    "restore-and-spend": {
+      "shop": "s",
+      "paid": 100,
+      "events": [
+        [
+          "s",
+          1,
+          "a",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          2,
+          "b",
+          "refund",
+          40
+        ],
+        [
+          "s",
+          3,
+          "v",
+          "void",
+          "a"
+        ],
+        [
+          "s",
+          4,
+          "x",
+          "refund",
+          60
+        ],
+        [
+          "s",
+          5,
+          "y",
+          "refund",
+          1
+        ]
+      ]
+    }
+  },
+  "legacy": [
+    "empty",
+    "exact-balance",
+    "too-large",
+    "wrong-shop"
+  ],
+  "faults": [
+    "arrival-order",
+    "shared-ids",
+    "reuse-rejected",
+    "ignore-conflict",
+    "zero-refund",
+    "reject-exact",
+    "repeat-void",
+    "sort-active",
+    "replay-voided",
+    "replace-first"
+  ]
+}

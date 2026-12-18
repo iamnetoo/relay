@@ -1,0 +1,5 @@
+{
+  "scheduler": "export function applyEvent(job, event) {\n  if (job.phase === 'complete') return job\n  if (event.sequence <= job.sequence) return job\n  return { ...job, phase: event.phase, sequence: event.sequence }\n}\n",
+  "proposal": "export function applyEvent(job, event) {\n  if (event.sequence <= job.sequence) return job\n  const { phase, sequence } = event\n  return { ...job, phase, sequence }\n}\n",
+  "compatible": "export function applyEvent(job, event) {\n  if (event.sequence <= job.sequence || job.phase === 'complete') return job\n  const { phase, sequence } = event\n  return { ...job, phase, sequence }\n}\n"
+}

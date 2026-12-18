@@ -1,0 +1,394 @@
+{
+  "file": "availability.mjs",
+  "goal": "Implement the warehouse booking API that finds usable time windows for a group. Partial holds, overlapping reservations and maintenance closures make the old boolean busy/free calendar inaccurate. Return maximal windows without expanding individual minutes.",
+  "contract": "Input {from,to,now,capacity,need,min,bookings,closures}. Times are integer minutes. Intervals are half-open [start,end), start < end. Clip to [from,to). Durations and sums are safe integers.\nEach booking is [start,end,units,expires]. Null expiry means confirmed. A hold counts exactly when expires > now. All bookings are independent, even identical rows.\nCapacity, need, min and units are positive integers. Groups cannot split. At every instant available units equal capacity minus total active booked units, even if overbooked.\nEach closure [start,end] makes the warehouse unavailable for the whole interval. Closures can overlap. All lists can be unordered. Apply simultaneous changes together.\nReturn sorted maximal windows as [[start,end,minimumFreeUnits], ...] where free units stay at least need. The third value is the smallest available capacity in that window before this group's reservation.\nMerge adjacent qualifying spans even when availability changes. Then discard windows shorter than min minutes. Work in terms of interval endpoints. Time ranges can span billions of minutes.",
+  "examples": [
+    {
+      "input": {
+        "from": 0,
+        "to": 12,
+        "now": 4,
+        "capacity": 5,
+        "need": 2,
+        "min": 2,
+        "bookings": [],
+        "closures": []
+      },
+      "expect": [
+        [
+          0,
+          12,
+          5
+        ]
+      ]
+    },
+    {
+      "input": {
+        "from": 0,
+        "to": 12,
+        "now": 4,
+        "capacity": 5,
+        "need": 2,
+        "min": 2,
+        "bookings": [
+          [
+            3,
+            6,
+            4,
+            null
+          ]
+        ],
+        "closures": []
+      },
+      "expect": [
+        [
+          0,
+          3,
+          5
+        ],
+        [
+          6,
+          12,
+          5
+        ]
+      ]
+    },
+    {
+      "input": {
+        "from": 0,
+        "to": 12,
+        "now": 4,
+        "capacity": 5,
+        "need": 2,
+        "min": 2,
+        "bookings": [
+          [
+            6,
+            8,
+            1,
+            null
+          ]
+        ],
+        "closures": []
+      },
+      "expect": [
+        [
+          0,
+          12,
+          4
+        ]
+      ]
+    }
+  ],
+  "probes": {
+    "fully-busy": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          0,
+          12,
+          5,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "no-room": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 6,
+      "min": 2,
+      "bookings": [],
+      "closures": []
+    },
+    "exact-capacity": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          0,
+          12,
+          3,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "touching": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          0,
+          6,
+          3,
+          null
+        ],
+        [
+          6,
+          12,
+          3,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "hold-expiry": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          1,
+          6,
+          4,
+          4
+        ],
+        [
+          7,
+          9,
+          5,
+          5
+        ]
+      ],
+      "closures": []
+    },
+    "duplicate-booking": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          2,
+          8,
+          2,
+          null
+        ],
+        [
+          2,
+          8,
+          2,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "overhang": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          -4,
+          2,
+          4,
+          null
+        ],
+        [
+          8,
+          22,
+          4,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "overlap-closures": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [],
+      "closures": [
+        [
+          1,
+          7
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "minimum-exact": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [],
+      "closures": [
+        [
+          2,
+          10
+        ]
+      ]
+    },
+    "merge-before-filter": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 10,
+      "bookings": [
+        [
+          1,
+          2,
+          1,
+          null
+        ],
+        [
+          3,
+          4,
+          2,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "overbook": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          1,
+          10,
+          9,
+          null
+        ],
+        [
+          5,
+          11,
+          3,
+          null
+        ]
+      ],
+      "closures": []
+    },
+    "adjacent-closures": {
+      "from": 0,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          3,
+          6,
+          4,
+          null
+        ],
+        [
+          6,
+          8,
+          1,
+          null
+        ]
+      ],
+      "closures": [
+        [
+          6,
+          8
+        ],
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    "negative-time": {
+      "from": -10,
+      "to": 12,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          -12,
+          -1,
+          2,
+          null
+        ]
+      ],
+      "closures": [
+        [
+          0,
+          5
+        ]
+      ]
+    },
+    "sparse-horizon": {
+      "from": 0,
+      "to": 4700000000,
+      "now": 4,
+      "capacity": 5,
+      "need": 2,
+      "min": 2,
+      "bookings": [
+        [
+          12,
+          4500000000,
+          4,
+          null
+        ]
+      ],
+      "closures": []
+    }
+  },
+  "legacy": [
+    "fully-busy",
+    "no-room",
+    "exact-capacity",
+    "touching"
+  ],
+  "faults": [
+    "holds-at-expiry",
+    "drop-holds",
+    "deduplicate",
+    "discard-overhang",
+    "ignore-closures",
+    "binary-closures",
+    "strict-capacity",
+    "strict-duration",
+    "early-duration",
+    "ignore-overbooking"
+  ]
+}

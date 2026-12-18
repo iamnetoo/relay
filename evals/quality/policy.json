@@ -1,0 +1,20 @@
+{
+  "goal": "build Update policy.json to preserve completed and cancelled jobs even when newer events arrive. Preserve existing stale-event handling and active-job behavior. Add meaningful regression examples in cases.json. Change only those two files.",
+  "contract": "# Policy contract\n\nThe first matching rule wins. Rules have when and action fields. Actions are keep or apply.\nThe existing conditions are stale (incoming <= current), completed, cancelled,\nisFinal (completed or cancelled), and always. Use isFinal for terminal states\nso the state machine remains the single owner of terminal-state membership.\nKeep the fallback last. Test examples have state (active, completed or cancelled),\ncurrent and incoming (integer versions), and expect (the expected action).\n",
+  "file": "policy.json",
+  "starter": "[\n  {\n    \"when\": \"stale\",\n    \"action\": \"keep\"\n  },\n  {\n    \"when\": \"always\",\n    \"action\": \"apply\"\n  }\n]",
+  "examples": [
+    {
+      "state": "active",
+      "current": 2,
+      "incoming": 1,
+      "expect": "keep"
+    },
+    {
+      "state": "active",
+      "current": 2,
+      "incoming": 3,
+      "expect": "apply"
+    }
+  ]
+}

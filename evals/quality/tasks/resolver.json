@@ -1,0 +1,598 @@
+{
+  "file": "resolve.mjs",
+  "goal": "Fix the existing offline plugin resolver in resolve.mjs. The greedy installer rejects solvable shared dependencies and can upgrade too many locked plugins. Keep the current API, including its failure response. Support cycles and deterministic rollback across alternate versions.",
+  "contract": "Input {roots, catalog, locked}. A requirement [name,min,max] permits integer versions in the closed interval. Roots and dependencies are lists of requirements. All must hold, including repeated names.\nCatalog lists [name,version,dependencies] in arbitrary order, unique per name and version. Choose one version per reachable plugin. Install exactly the transitive closure of roots. Compatible cycles are allowed.\nLocked is a list of unique [name,version] pairs from a previous run, possibly obsolete. Among valid solutions minimize the number of selected plugins with a locked version different from their selected one. Additions and removals are free.\nBreak ties by maximizing the numeric version vector in ascending catalog name order (JS code units, absent plugin = 0). This is a global objective, independent of traversal order.\nReturn {ok:true,plan:[[name,version],...]} sorted by name, or {ok:false} if no solution. Unknown required plugins make that choice impossible. An empty plan is valid.\nNames are nonempty ASCII strings. Versions and bounds are positive safe integers. At most six catalog names and three releases per plugin. Dependency cycles must terminate.",
+  "examples": [
+    {
+      "input": {
+        "roots": [
+          [
+            "a",
+            1,
+            2
+          ]
+        ],
+        "catalog": [
+          [
+            "a",
+            1,
+            []
+          ],
+          [
+            "a",
+            2,
+            []
+          ]
+        ],
+        "locked": []
+      },
+      "expect": {
+        "ok": true,
+        "plan": [
+          [
+            "a",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "input": {
+        "roots": [
+          [
+            "b",
+            1,
+            2
+          ]
+        ],
+        "catalog": [],
+        "locked": []
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "input": {
+        "roots": [
+          [
+            "a",
+            1,
+            2
+          ]
+        ],
+        "catalog": [
+          [
+            "a",
+            1,
+            [
+              [
+                "b",
+                1,
+                2
+              ]
+            ]
+          ],
+          [
+            "b",
+            1,
+            []
+          ]
+        ],
+        "locked": []
+      },
+      "expect": {
+        "ok": true,
+        "plan": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            1
+          ]
+        ]
+      }
+    }
+  ],
+  "probes": {
+    "empty-roots": {
+      "roots": [],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ]
+      ],
+      "locked": [
+        [
+          "a",
+          1
+        ]
+      ]
+    },
+    "missing-dependency": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          [
+            [
+              "b",
+              1,
+              2
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "sort-plan": {
+      "roots": [
+        [
+          "b",
+          1,
+          2
+        ],
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "b",
+          1,
+          []
+        ]
+      ],
+      "locked": []
+    },
+    "upper-bound": {
+      "roots": [
+        [
+          "a",
+          1,
+          1
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          2,
+          []
+        ],
+        [
+          "a",
+          1,
+          []
+        ]
+      ],
+      "locked": []
+    },
+    "honor-lock": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          []
+        ]
+      ],
+      "locked": [
+        [
+          "a",
+          1
+        ]
+      ]
+    },
+    "rollback": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          [
+            [
+              "missing",
+              1,
+              2
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "intersect": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ],
+        [
+          "a",
+          1,
+          1
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          []
+        ]
+      ],
+      "locked": []
+    },
+    "shared-pin": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ],
+        [
+          "b",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          []
+        ],
+        [
+          "b",
+          1,
+          [
+            [
+              "a",
+              1,
+              1
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "compatible-cycle": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          [
+            [
+              "b",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "b",
+          2,
+          [
+            [
+              "a",
+              1,
+              2
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "cycle-conflict": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          2,
+          [
+            [
+              "b",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "b",
+          2,
+          [
+            [
+              "a",
+              1,
+              1
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "obsolete-lock": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          2,
+          []
+        ],
+        [
+          "a",
+          1,
+          [
+            [
+              "b",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "b",
+          1,
+          []
+        ]
+      ],
+      "locked": [
+        [
+          "b",
+          1
+        ]
+      ]
+    },
+    "new-plugin": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          [
+            [
+              "b",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "b",
+          1,
+          []
+        ]
+      ],
+      "locked": []
+    },
+    "global-tie": {
+      "roots": [
+        [
+          "b",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "a",
+          2,
+          []
+        ],
+        [
+          "b",
+          1,
+          [
+            [
+              "a",
+              2,
+              2
+            ]
+          ]
+        ],
+        [
+          "b",
+          2,
+          [
+            [
+              "a",
+              1,
+              1
+            ]
+          ]
+        ]
+      ],
+      "locked": []
+    },
+    "global-churn": {
+      "roots": [
+        [
+          "a",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "a",
+          2,
+          [
+            [
+              "b",
+              2,
+              2
+            ],
+            [
+              "c",
+              2,
+              2
+            ]
+          ]
+        ],
+        [
+          "a",
+          1,
+          []
+        ],
+        [
+          "b",
+          2,
+          []
+        ],
+        [
+          "c",
+          2,
+          []
+        ]
+      ],
+      "locked": [
+        [
+          "a",
+          2
+        ],
+        [
+          "b",
+          1
+        ],
+        [
+          "c",
+          1
+        ]
+      ]
+    },
+    "numeric-order": {
+      "roots": [
+        [
+          "Z",
+          1,
+          10
+        ],
+        [
+          "__proto__",
+          1,
+          2
+        ]
+      ],
+      "catalog": [
+        [
+          "Z",
+          9,
+          []
+        ],
+        [
+          "Z",
+          10,
+          []
+        ],
+        [
+          "__proto__",
+          1,
+          []
+        ]
+      ],
+      "locked": []
+    }
+  },
+  "legacy": [
+    "empty-roots",
+    "missing-dependency",
+    "sort-plan",
+    "upper-bound"
+  ],
+  "faults": [
+    "ignore-lock",
+    "greedy",
+    "forget-shared",
+    "reject-cycles",
+    "charge-removal",
+    "charge-addition",
+    "root-priority",
+    "last-root",
+    "no-repeated-root"
+  ],
+  "starter": "export default function resolve({ roots, catalog, locked }) {\n  const selected = new Map()\n  const queue = [...roots]\n  while (queue.length) {\n    const [name, min, max] = queue.shift()\n    if (selected.has(name)) {\n      const version = selected.get(name)\n      if (version < min || version > max) return { ok: false }\n      continue\n    }\n    const choices = catalog.filter(([id, v]) => id === name && v >= min && v <= max)\n    const pick = choices.sort((a, b) => b[1] - a[1])[0]\n    if (!pick) return { ok: false }\n    selected.set(name, pick[1])\n    queue.push(...pick[2])\n  }\n  const plan = [...selected].sort(([a], [b]) => a < b ? -1 : 1)\n  return { ok: true, plan }\n}\n"
+}

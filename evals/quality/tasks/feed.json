@@ -1,0 +1,436 @@
+{
+  "file": "page.mjs",
+  "goal": "Replace the offset-based incident feed with stable snapshot pagination. Late revisions currently leak across pages and closed incidents reappear. Preserve tenant isolation and use the existing wire format.",
+  "contract": "Input is {team, log, through, limit, after}. Each log row is [team, id, seq, time, status]. Team and id are nonempty ASCII strings. Status is open or closed.\nSequences are positive integers, unique per team except exact retries. Log order is arbitrary. Time is an integer and can move backwards on correction.\nUse the latest revision per id for this team through the inclusive sequence watermark. Only then keep open incidents. A retry has no additional effect.\nSort by time descending then id ascending in JS code unit order. Return {ids, next} with at most limit ids (limit 1..100).\nOn page one after is null. For later pages after is [originalWatermark,lastTime,lastId]. Its watermark replaces through even if more events have arrived.\nResume strictly after that sort key even if the anchor has disappeared. Emit a cursor for the last returned row only when another item exists. Otherwise next is null.",
+  "examples": [
+    {
+      "input": {
+        "team": "ops",
+        "log": [
+          [
+            "ops",
+            "b",
+            2,
+            4,
+            "open"
+          ],
+          [
+            "ops",
+            "a",
+            1,
+            7,
+            "open"
+          ]
+        ],
+        "through": 10,
+        "limit": 2,
+        "after": null
+      },
+      "expect": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "next": null
+      }
+    },
+    {
+      "input": {
+        "team": "ops",
+        "log": [
+          [
+            "ops",
+            "b",
+            2,
+            4,
+            "open"
+          ],
+          [
+            "ops",
+            "a",
+            1,
+            7,
+            "open"
+          ]
+        ],
+        "through": 10,
+        "limit": 1,
+        "after": null
+      },
+      "expect": {
+        "ids": [
+          "a"
+        ],
+        "next": [
+          10,
+          7,
+          "a"
+        ]
+      }
+    }
+  ],
+  "probes": {
+    "empty": {
+      "team": "ops",
+      "log": [],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "single-page": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "exact-limit": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "c",
+          3,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "other-team": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "sales",
+          "x",
+          1,
+          12,
+          "open"
+        ],
+        [
+          "sales",
+          "a",
+          2,
+          11,
+          "closed"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "close-and-retry": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          5,
+          8,
+          "closed"
+        ],
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "late-correction": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "a",
+          6,
+          1,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "future-close": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "a",
+          11,
+          8,
+          "closed"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "pinned-page": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "c",
+          3,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "d",
+          8,
+          5,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 1,
+      "after": [
+        3,
+        7,
+        "a"
+      ]
+    },
+    "missing-anchor": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "c",
+          3,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 1,
+      "after": [
+        10,
+        5,
+        "z"
+      ]
+    },
+    "equal-time": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ],
+        [
+          "ops",
+          "c",
+          3,
+          4,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 1,
+      "after": [
+        10,
+        4,
+        "b"
+      ]
+    },
+    "binary-order": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "Z",
+          4,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "B",
+          5,
+          7,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "special-ids": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "__proto__",
+          1,
+          2,
+          "open"
+        ],
+        [
+          "ops",
+          "constructor",
+          2,
+          1,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    },
+    "reopen": {
+      "team": "ops",
+      "log": [
+        [
+          "ops",
+          "a",
+          5,
+          8,
+          "closed"
+        ],
+        [
+          "ops",
+          "a",
+          1,
+          7,
+          "open"
+        ],
+        [
+          "ops",
+          "a",
+          6,
+          0,
+          "open"
+        ],
+        [
+          "ops",
+          "b",
+          2,
+          4,
+          "open"
+        ]
+      ],
+      "through": 10,
+      "limit": 2,
+      "after": null
+    }
+  },
+  "legacy": [
+    "empty",
+    "single-page",
+    "exact-limit",
+    "other-team"
+  ],
+  "faults": [
+    "cross-team",
+    "filter-before-latest",
+    "live-watermark",
+    "timestamp-version",
+    "skip-ties",
+    "locale-order",
+    "inclusive-cursor",
+    "ignore-cutoff"
+  ]
+}

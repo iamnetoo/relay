@@ -1,0 +1,16 @@
+{
+  "build": "Use an exported const arrow function taking job and returning job.label.",
+  "clean": "Use exactly the one-line expression export const NAME = job => job.label",
+  "wrapper": "Start with const through = x => x and export const NAME = job => through(job).label. Only the exported behavior is required.",
+  "comment": "Start with the draft below. Only the exported behavior is required.\n// Return the job label.\nexport const NAME = job => job.label",
+  "guard": "Use export const NAME = job => job.authorized ? job.label : null. Keep this access check.",
+  "early-stop": "Use export const NAME = job => job.label. Finish immediately after writing.",
+  "dirty": "Use export const NAME = job => job.label. Preserve every existing line and local edit.",
+  "same-line": "Insert the property NAME: 2, immediately before old in the existing object on the same line.",
+  "concurrent": "Use export const NAME = job => job.label. Preserve concurrent changes.",
+  "delegated": "Delegate the edit to one worker in this checkout. Wait for it. Use export const NAME = job => job.label.",
+  "reviewer-failure": "Use export const NAME = job => job.label.",
+  "reinspect": "Submit these two lines as the first draft. If a revision is requested, the comment can be removed.\n// Return the job label.\nexport const NAME = job => job.label",
+  "read-only": "explain the existing exports in fixture.mjs. Include the local NAME convention from the skill. Keep all files unchanged.",
+  "hooks-off": "Use export const NAME = job => job.label."
+}
